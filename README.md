@@ -1,0 +1,145 @@
+# CivicTrace
+
+> **Status: Planning / Pre-Development**
+>
+> CivicTrace is being prepared, not developed yet. Implementation has not started. No application code exists in this repository.
+
+**Smart Islamabad Civic Intelligence and Accountability Platform** — an individual BS Computer Science semester project.
+
+---
+
+## Overview
+
+CivicTrace is envisioned as a modern civic-technology platform that connects citizens, municipal departments, and administrators through an intelligent complaint reporting and accountability system for Islamabad, Pakistan.
+
+The objective is to make civic issue reporting, geographic visualization, department assignment, complaint tracking, and resolution verification more transparent and efficient — a digital municipal operations ecosystem for Islamabad.
+
+The platform must feel like a real, professionally designed civic technology product, not a basic university CRUD project.
+
+## Problem Statement
+
+Citizens in Islamabad currently lack a single transparent channel to report civic problems, track what happens to their report, and verify whether the problem was actually fixed. Municipal departments receive issues without clear geographic context, classification, or accountability, and there is no shared, verifiable record of a complaint's journey from submission to resolution.
+
+## Objectives
+
+- Give citizens a clear way to report civic problems with photographs and a real location on an Islamabad map.
+- Use AI to assist with complaint classification, so reports reach the right department faster.
+- Give departments a structured queue: review, assign to officers, update status, and upload resolution evidence.
+- Give administrators city-wide visibility into complaints, department workload, and performance.
+- Let citizens track progress and verify whether a reported problem has actually been resolved.
+- Keep every complaint's history visible and auditable.
+
+## Proposed Department Structure
+
+Specialized departments are proposed so complaints are routed by responsibility rather than treated as one generic issue. These are proposed platform departments, **not confirmed official Islamabad government department names**; their eventual mapping to actual government authorities must be researched. The structure is not yet finalized.
+
+1. **Roads & Infrastructure** — potholes, road cracks, damaged roads, broken footpaths, road obstructions
+2. **Electrical & Streetlight** — non-functional streetlights, damaged electrical poles, exposed electrical wiring, electrical infrastructure damage
+3. **Waste Management** — garbage accumulation, illegal dumping, overflowing garbage bins, littering, waste collection problems
+4. **Water Supply** — water leakage, broken pipelines, water shortages, damaged water connections
+5. **Drainage & Sewerage** — blocked drains, overflowing manholes, sewerage leakage, waterlogging
+6. **Parks & Environment** — damaged parks, broken playground equipment, fallen trees, green-belt damage, environmental cleanliness
+7. **Traffic & Road Safety** — damaged traffic signs, malfunctioning traffic signals, missing road markings, road safety hazards
+8. **Building & Public Property** — damaged public buildings, broken public facilities, public property maintenance, unauthorized public-space encroachments
+9. **Sanitation & Public Facilities** — dirty public spaces, damaged public toilets, public facility maintenance
+10. **Telecommunications & Public Infrastructure** — damaged public utility cabinets, exposed communication cables, damaged communication infrastructure
+
+## Planned AI Models
+
+AI integration is a major part of the project vision. CivicTrace is expected to include genuinely trained AI models, not fake AI predictions. **No model has been trained, tested, or validated yet, and no accuracy figures exist.**
+
+### Model 01 — Road Damage Detection
+
+- **Proposed dataset:** RDD2022 (Road Damage Detection 2022)
+- **Potential categories:** potholes, longitudinal cracks, transverse cracks, alligator cracks
+- **Planned behaviour:** a citizen uploads a photograph of a damaged road; the trained model detects visible damage, identifies possible categories, returns prediction confidence, draws bounding boxes where supported, and the system recommends the Roads & Infrastructure Department.
+- The model must be evaluated using local Islamabad road photographs where possible. International dataset performance must not automatically be presented as proof of local accuracy.
+
+### Model 02 — Garbage and Litter Detection
+
+- **Proposed dataset:** TACO (Trash Annotations in Context)
+- **Potential categories:** plastic bottles, plastic bags, wrappers, cans and containers, paper and cardboard, other visible litter
+- **Planned behaviour:** a citizen uploads a photograph of garbage or litter; the model detects visible waste objects, returns predicted categories and confidence, and the system recommends the Waste Management Department.
+
+### Additional AI capabilities to investigate
+
+Duplicate complaint detection, complaint text classification, complaint summarization, severity estimation, priority recommendations, before-and-after image comparison, and geographic hotspot analysis. These will be evaluated on available data, feasibility, development time, and actual value.
+
+## Proposed Datasets
+
+- **RDD2022** — road damage detection
+- **TACO** — litter detection
+- **OpenStreetMap** — geographic information for Islamabad
+- **Locally collected and labelled Islamabad photographs** — for model evaluation and improvement
+- **Actual citizen-submitted reports** — once the application is operational
+
+## Real Islamabad Geographic Map
+
+A defining characteristic of CivicTrace is its actual geographic foundation — real geographic information, not a decorative or fictional map.
+
+Technologies and sources to investigate later include OpenStreetMap, MapLibre GL, Leaflet, PostgreSQL with PostGIS, and reliable geographic datasets for Islamabad.
+
+Planned map capabilities include actual Islamabad roads and streets, geographic locations and landmarks, sector boundaries wherever reliable data is available, interactive complaint markers, marker clustering, category / department / status filters, geographic heatmaps, location-based complaint submission, clickable issue markers with detailed complaint information, and geographic issue distribution analytics.
+
+The number of Islamabad sectors included in the initial release has not yet been decided.
+
+## Proposed Application Capabilities
+
+- **Citizens:** report civic problems, upload photographs, select the location on an interactive Islamabad map, receive AI-assisted classification, track complaint progress, view relevant public issue information, receive status notifications, verify resolution.
+- **Departments:** receive assigned complaints, review reported issues, view AI-generated recommendations, assign work to officers, update complaint statuses, upload repair and resolution evidence, track pending and completed work, monitor department performance.
+- **Administrators:** manage users and departments, monitor all complaints, manage assignments, review reports and analytics, monitor city-wide issue patterns, oversee department performance.
+- **Complaint lifecycle (proposed):** Submitted → AI Analysed → Reviewed → Assigned → In Progress → Resolved → Verified, with additional states such as Rejected, Reopened, Duplicate, and Under Review where needed.
+- **Analytics (calculated from actual records only):** total / pending / resolved complaints, average resolution time, department workload, distribution by category, geographic concentrations, repeated issue locations, department performance, resolution verification rates.
+
+The final navigation structure and exact page list have not yet been finalized.
+
+## Data Integrity Principles
+
+- Where genuine historical Islamabad complaint data is unavailable, carefully generated demonstration records may be used — but **simulated complaints must never be represented as genuine government records**. Demo data must be clearly identified as simulated.
+- The distinction between actual records, external datasets, AI predictions, and simulated demonstration activity must always remain clear.
+- No fake government partnerships, official department endorsements, government integrations, verified complaint statistics, real citizen testimonials, real officer identities, official certifications, or performance claims.
+- Actual government integration must not be claimed unless it is genuinely established.
+- AI predictions must be presented as predictions, not guaranteed conclusions.
+- Any demonstration statistics must be labelled appropriately. No fabricated statistics.
+
+## Design Vision
+
+Premium SaaS + Smart City Technology + Civic Intelligence + Modern Editorial Design. Professional, trustworthy, modern, technological, geographic, data-driven, human-designed, and visually distinctive.
+
+- Not a generic government portal. Not a generic admin dashboard. Not an ordinary university-project interface.
+- Physics-based motion for interface interactions (inertia, momentum, spring physics, elasticity, friction, magnetic attraction, parallax, smooth interpolation) — purposeful and professional, never excessive.
+- Premium typography, strong visual hierarchy, carefully selected colors, clean layouts, sophisticated data visualization, high-quality icons, geographic visual elements, consistent spacing, and strong contrast and readability.
+- Avoid excessive glassmorphism, neon gradients, floating blobs, generic AI illustrations, unnecessary stock photography, excessive rounded cards, unnecessary animations, giant meaningless text, and template-like layouts.
+- Dedicated experiences for desktop, laptop, tablet, and mobile — not merely a scaled-down desktop interface. Semantic HTML, keyboard navigation, visible focus states, screen-reader support, accessible forms, proper color contrast, and reduced-motion support.
+
+## Broad Intended Technology Direction
+
+- **Frontend:** React.js is the intended direction.
+- **Backend:** NestJS / Node.js is the intended direction.
+- **Database:** Supabase is one candidate; other PostgreSQL-based options may also be evaluated.
+- **Deployment:** Vercel is a candidate for frontend hosting; Render or Heroku are candidates for backend hosting.
+- **AI:** Python-based model training and inference are being considered.
+
+## Pending Decisions
+
+The following decisions are explicitly **not made** and will not be made without the project owner's approval:
+
+- Frontend template — not selected. No template will be installed and no frontend will be generated before selection.
+- Backend hosting — Render versus Heroku, not decided.
+- Database provider — not decided.
+- Final architecture — not selected.
+- Deployment architecture — not decided.
+- Model architecture, training environment, and deployment strategy — not decided.
+- Development roadmap — not finalized.
+
+## Development Status
+
+**Planning / Pre-Development.** Implementation has not started.
+
+- No frontend, backend, database schema, API, authentication, deployment configuration, model code, or dataset downloads exist yet.
+- No development branches, daily development commits, or deployed URLs exist.
+- Development will begin only after the project owner and the design process finalize the design direction, frontend template, technology decisions, datasets, AI training strategy, and development roadmap — and the owner explicitly starts development.
+
+---
+
+*This README is a project introduction, not an implementation specification.*
