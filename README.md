@@ -1,8 +1,8 @@
 # CivicTrace
 
-> **Status: Planning / Pre-Development**
+> **Status: Planning / Pre-Development — structure ready**
 >
-> CivicTrace is being prepared, not developed yet. Implementation has not started. No application code exists in this repository.
+> CivicTrace is being prepared, not developed yet. The full project structure (frontend, backend, AI, and documents) is in place. No application code exists in this repository yet.
 
 **Smart Islamabad Civic Intelligence and Accountability Platform** — an individual BS Computer Science semester project.
 
@@ -112,13 +112,63 @@ Premium SaaS + Smart City Technology + Civic Intelligence + Modern Editorial Des
 - Avoid excessive glassmorphism, neon gradients, floating blobs, generic AI illustrations, unnecessary stock photography, excessive rounded cards, unnecessary animations, giant meaningless text, and template-like layouts.
 - Dedicated experiences for desktop, laptop, tablet, and mobile — not merely a scaled-down desktop interface. Semantic HTML, keyboard navigation, visible focus states, screen-reader support, accessible forms, proper color contrast, and reduced-motion support.
 
-## Broad Intended Technology Direction
+## Technology Direction
 
-- **Frontend:** React.js is the intended direction.
-- **Backend:** NestJS / Node.js is the intended direction.
-- **Database:** Supabase is one candidate; other PostgreSQL-based options may also be evaluated.
-- **Deployment:** Vercel is a candidate for frontend hosting; Render or Heroku are candidates for backend hosting.
+**Decided (2026-11-11):**
+
+- **Frontend:** React.js
+- **Backend:** NestJS / Node.js
 - **AI:** Python-based model training and inference are being considered.
+
+**Still pending (owner decides):**
+
+- **Frontend template** — not selected. No template will be installed until the owner chooses one.
+- **Database provider** — not decided. Supabase is one candidate; other PostgreSQL-based options may also be evaluated.
+- **Backend hosting** — Render versus Heroku, not decided.
+- **Frontend hosting** — Vercel is a candidate.
+- **Final architecture and deployment** — not selected.
+- **AI model architecture, training environment, and deployment strategy** — not decided.
+
+## Repository Structure
+
+```
+CivicTrace/
+├── README.md            # This file — project overview
+├── frontend/            # React app (citizen, department, admin experiences)
+│   ├── public/
+│   └── src/
+│       ├── assets/ components/ features/ pages/
+│       ├── hooks/ services/ store/ routes/
+│       └── styles/ types/ utils/
+├── backend/             # NestJS API
+│   ├── src/
+│   │   ├── app/ common/ config/ database/
+│   │   └── modules/     # auth, users, departments, complaints, officers,
+│   │                    # notifications, analytics, ai-analysis, uploads, geo
+│   └── test/            # unit + e2e
+├── ai/                  # Model training, inference, evaluation
+│   ├── datasets/        # rdd2022, taco, local-islamabad (notes only)
+│   ├── training/        # road-damage, litter
+│   ├── inference/ evaluation/ models/ notebooks/
+└── docs/                # Project documents (see below)
+```
+
+Every folder has a short README explaining what belongs there. Structure only — no code yet.
+
+## Project Documents
+
+| Document | What it covers |
+|---|---|
+| [docs/PRD.md](docs/PRD.md) | Product requirements — users, features, complaint lifecycle, success criteria |
+| [docs/SECURITY.md](docs/SECURITY.md) | Security rules — auth, roles, validation, data protection, audit logging |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design — big picture, structure, complaint flow, module map |
+| [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | Planned API endpoints (not implemented yet) |
+| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Planned database entities and relations |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Development phases, in order |
+| [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) | How to demonstrate the finished product |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log — what is decided, what is still pending |
+| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | How to work on this project |
+| [docs/SETUP.md](docs/SETUP.md) | Planned setup steps (not runnable yet) |
 
 ## Pending Decisions
 
@@ -130,15 +180,16 @@ The following decisions are explicitly **not made** and will not be made without
 - Final architecture — not selected.
 - Deployment architecture — not decided.
 - Model architecture, training environment, and deployment strategy — not decided.
-- Development roadmap — not finalized.
+- Development roadmap dates — not finalized.
 
 ## Development Status
 
-**Planning / Pre-Development.** Implementation has not started.
+**Planning / Pre-Development — structure ready.**
 
+- The full folder structure and all project documents are in place.
 - No frontend, backend, database schema, API, authentication, deployment configuration, model code, or dataset downloads exist yet.
 - No development branches, daily development commits, or deployed URLs exist.
-- Development will begin only after the project owner and the design process finalize the design direction, frontend template, technology decisions, datasets, AI training strategy, and development roadmap — and the owner explicitly starts development.
+- Development will begin only after the project owner finalizes the remaining decisions (frontend template, database, hosting, AI strategy, roadmap) — and the owner explicitly starts development.
 
 ---
 
