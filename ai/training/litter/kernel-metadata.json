@@ -1,0 +1,1 @@
+{"code_file": "train.py", "dataset_sources": ["vencerlanz09/taco-dataset-yolo-format"], "enable_gpu": true, "enable_internet": true, "enable_tpu": false, "id": "hussnain0702/civictrace-litter-training", "is_private": true, "kernel_type": "script", "keywords": ["civictrace", "taco", "yolo", "litter"], "language": "python", "title": "CivicTrace Litter Training"}

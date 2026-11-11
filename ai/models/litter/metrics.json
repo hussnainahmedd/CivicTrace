@@ -1,0 +1,21 @@
+{
+  "model": "yolo11n",
+  "dataset": "vencerlanz09/taco-dataset-yolo-format",
+  "epochs": 50,
+  "img_size": 640,
+  "batch": 16,
+  "classes": [
+    "Bottle",
+    "Can",
+    "Paper",
+    "Plastic bag - wrapper",
+    "Cup",
+    "Carton"
+  ],
+  "map50": 0.5234,
+  "map50_95": 0.3911,
+  "precision": 0.6561,
+  "recall": 0.4939,
+  "per_class_ap50": {},
+  "note": "Training completed 50/50 epochs. Metrics taken from the final results.csv row; the kernel's own metrics.json step crashed on a per-class array bug (now fixed in train.py), so per-class AP was not recorded."
+}

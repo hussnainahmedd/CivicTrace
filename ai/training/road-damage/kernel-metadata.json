@@ -1,0 +1,1 @@
+{"code_file": "train.py", "dataset_sources": ["sreekaraditya/rdd2022-yolo-crackscan-v2"], "enable_gpu": true, "enable_internet": true, "enable_tpu": false, "id": "hussnain0702/civictrace-road-damage-training", "is_private": true, "kernel_type": "script", "keywords": ["civictrace", "rdd2022", "yolo", "road-damage"], "language": "python", "title": "CivicTrace Road Damage Training"}
