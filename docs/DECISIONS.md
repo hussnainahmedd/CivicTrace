@@ -22,6 +22,7 @@
 | 2026-11-12 | **Database provider: Supabase** (PostgreSQL + Supabase Auth) — the owner created the CivicTrace Supabase project. The database is built page-by-page alongside the frontend; migrations live in `supabase/migrations/`. |
 | 2026-11-12 | Login methods: Google + email (password OR one-time code) + phone number with OTP. GitHub login explicitly excluded — the platform serves citizens, not only students and coders. Officers/admins sign in with admin-issued email + password. |
 | 2026-11-12 | Standing rule: the README is updated with every commit, so it grows along with the features. |
+| 2026-11-12 | Login stack architecture: Supabase Auth issues the session (frontend); the NestJS API verifies the JWT with a guard and serves the profile/role; profiles + RLS live in Supabase Postgres. Successful login lands on the empty `/dashboard` page, where the citizen dashboard is built next. |
 
 ## Pending (owner decides — do not choose alone)
 

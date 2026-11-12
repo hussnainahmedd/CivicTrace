@@ -107,7 +107,7 @@ export default function PhoneAuthForm() {
         }
         startDemoSession(toE164Pk(phone), 'phone-otp');
       }
-      navigate('/app');
+      navigate('/dashboard');
     } catch {
       setCodeShake(true);
       setTimeout(() => setCodeShake(false), 400);

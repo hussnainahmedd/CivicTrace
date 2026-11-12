@@ -26,7 +26,7 @@ Without Supabase keys the app runs in a clearly labelled **demo mode**: sign-in 
 | Route | Page | Status |
 |---|---|---|
 | `/login` | Split-screen sign-in — Google · email (password or one-time code) · phone OTP — with a real 3D Islamabad map panel | Built 2026-11-12 |
-| `/app` | Post-login landing — intentionally empty; the citizen dashboard is built here next | Placeholder |
+| `/dashboard` | Post-login landing — intentionally empty; the citizen dashboard is built here next | Placeholder |
 
 ## How the folders work
 

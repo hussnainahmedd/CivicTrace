@@ -2,13 +2,30 @@
 
 The CivicTrace API: rules, data, and database access behind the frontend.
 
-> Structure only — no code here yet. The NestJS app will be built in this folder once development starts.
+> **In development.** The NestJS app is scaffolded and the auth slice for the login page is built: a guard that verifies Supabase JWTs, and `GET /auth/me` returning the caller's profile and role.
 
 ## Tech direction (decided)
 
 - **NestJS on Node.js** — confirmed by the project owner (2026-11-11).
-- Database provider — **not decided yet** (Supabase is one candidate; other PostgreSQL options may be evaluated).
+- Database — **Supabase** (PostgreSQL + Auth), decided 2026-11-12. The API verifies Supabase access tokens and reads profiles through Supabase with the caller's own token, so Row Level Security enforces who sees what.
 - Backend hosting — **not decided yet** (Render vs Heroku).
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env   # SUPABASE_URL + SUPABASE_ANON_KEY from the Supabase project
+npm run start:dev      # http://localhost:3000
+```
+
+## Endpoints so far
+
+| Route | Access | What it returns |
+|---|---|---|
+| `GET /health` | Public | Liveness check |
+| `GET /auth/me` | Signed-in users only — `SupabaseAuthGuard` verifies the Bearer JWT | The caller's identity + profile, including their role (citizen / officer / admin) |
+
+Boot-tested 2026-11-12: `/health` answers 200; `/auth/me` answers 401 without a token and 401 with an invalid token.
 
 ## How the folders work
 

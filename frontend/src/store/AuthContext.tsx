@@ -27,6 +27,8 @@ export interface AuthUser {
 
 interface AuthContextValue {
   user: AuthUser | null;
+  /** Supabase access token for calling the NestJS API (null in demo mode). */
+  accessToken: string | null;
   loading: boolean;
   demoMode: boolean;
   startDemoSession: (label: string, method: string) => void;
@@ -39,6 +41,7 @@ const DEMO_SESSION_KEY = 'civictrace.demoSession';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -49,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data } = await supabase.auth.getSession();
         if (!cancelled) {
           const sessionUser = data.session?.user;
+          setAccessToken(data.session?.access_token ?? null);
           setUser(
             sessionUser
               ? {
@@ -67,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data: listener } = supabase.auth.onAuthStateChange(
           (_event, session) => {
             const sessionUser = session?.user;
+            setAccessToken(session?.access_token ?? null);
             setUser(
               sessionUser
                 ? {
@@ -111,18 +116,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isSupabaseConfigured && supabase) {
       await supabase.auth.signOut();
     }
+    setAccessToken(null);
     setUser(null);
   }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
+      accessToken,
       loading,
       demoMode: !isSupabaseConfigured,
       startDemoSession,
       signOut,
     }),
-    [user, loading, startDemoSession, signOut],
+    [user, accessToken, loading, startDemoSession, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

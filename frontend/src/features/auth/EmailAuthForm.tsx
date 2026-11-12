@@ -113,7 +113,7 @@ export default function EmailAuthForm() {
         await new Promise((resolve) => setTimeout(resolve, 700));
         startDemoSession(email.trim(), 'password');
       }
-      navigate('/app');
+      navigate('/dashboard');
     } catch (err) {
       setPasswordError(
         err instanceof Error
@@ -183,7 +183,7 @@ export default function EmailAuthForm() {
         }
         startDemoSession(email.trim(), 'email-otp');
       }
-      navigate('/app');
+      navigate('/dashboard');
     } catch (err) {
       setCodeShake(true);
       setTimeout(() => setCodeShake(false), 400);

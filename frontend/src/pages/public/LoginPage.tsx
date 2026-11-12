@@ -42,7 +42,7 @@ export default function LoginPage() {
   const { user, loading, demoMode } = useAuth();
   const [method, setMethod] = useState<Method>('email');
 
-  if (!loading && user) return <Navigate to="/app" replace />;
+  if (!loading && user) return <Navigate to="/dashboard" replace />;
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">

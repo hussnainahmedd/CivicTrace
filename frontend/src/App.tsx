@@ -6,7 +6,7 @@ import SignedInPage from './pages/citizen/SignedInPage';
 /*
   App routes (Week 14 — React Router). Today the app has the login page
   and the post-login landing; each new page adds its route here, with
-  role-protected areas (/app, /department, /admin) as they are built.
+  role-protected areas (/dashboard, /department, /admin) as they are built.
 */
 export default function App() {
   return (
@@ -14,7 +14,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/app" element={<SignedInPage />} />
+        <Route path="/dashboard" element={<SignedInPage />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </AuthProvider>

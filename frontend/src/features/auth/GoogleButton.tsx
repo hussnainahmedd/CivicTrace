@@ -47,7 +47,7 @@ export default function GoogleButton() {
       if (isSupabaseConfigured && supabase) {
         const { error: oauthError } = await supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: `${window.location.origin}/app` },
+          options: { redirectTo: `${window.location.origin}/dashboard` },
         });
         if (oauthError) throw oauthError;
         return; // Browser is leaving for Google.
@@ -55,7 +55,7 @@ export default function GoogleButton() {
       // Demo mode: simulate the Google round-trip.
       await new Promise((resolve) => setTimeout(resolve, 900));
       startDemoSession('demo.citizen@gmail.com', 'google');
-      navigate('/app');
+      navigate('/dashboard');
     } catch {
       setError('Google sign-in could not be started. Please try again.');
       setLoading(false);
