@@ -25,6 +25,9 @@
 | 2026-11-12 | Login stack architecture: Supabase Auth issues the session (frontend); the NestJS API verifies the JWT with a guard and serves the profile/role; profiles + RLS live in Supabase Postgres. Successful login lands on the empty `/dashboard` page, where the citizen dashboard is built next. |
 | 2026-11-12 | **Frontend hosting: Vercel** — the owner deploys the frontend there and registers the Vercel URL in Supabase (Site URL + redirect URLs), keeping localhost for development. |
 | 2026-11-12 | **Deployment shape: Vercel services** — one Vercel project for the whole repo (root `vercel.json`): `frontend` service (Vite) on every path, `backend` service (NestJS) under `/api`. This also settles backend hosting (Vercel, not Render/Heroku). No service bindings — the browser calls the API over the public `/api` route; no service calls another server-side. The API uses a global `/api` prefix locally too, so paths agree everywhere. |
+| 2026-11-12 | **Login is live** — Google, email + password and email one-time code all tested working on the Vercel deployment against the real Supabase project. Code emails send through Gmail SMTP on port 465 (587 stalled with 504 timeouts); the project's Email OTP length is set to 6 to match the page's 6-digit code input (the project's 8-digit default was the root cause of "invalid code" reports). |
+| 2026-11-12 | **Phone OTP — pending by decision:** Twilio free trials are unavailable in Pakistan, so no SMS provider is connected yet. The phone form is built and activates unchanged once a provider (paid Twilio, Vonage, …) is connected. |
+| 2026-11-12 | **Login page redesign:** the sign-in column is fully choreographed — spring entrance cascade, a live mini 3D map card inside the column, Margalla-contour backdrop with a pointer glow, the form lifted into a card, and a cycling Report → Track → Verify ticker — within the same locked design system. |
 
 ## Pending (owner decides — do not choose alone)
 
@@ -32,7 +35,6 @@
 |---|---|
 | Final architecture | Follows the decisions above |
 | AI deployment strategy | Not decided |
-| SMS provider for phone OTP | Twilio trial vs simulated until wired — not decided |
 | Number of Islamabad sectors in v1 | Not decided |
 | Development roadmap dates | Owner sets the schedule when development starts |
 

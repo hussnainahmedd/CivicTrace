@@ -46,6 +46,60 @@ body {
   outline-offset: 2px;
 }
 
+/*
+  Map pin used by the mini 3D map on the login page: drops in with a
+  spring-like overshoot, then breathes a soft ground ring while it
+  sits on the map. The global reduced-motion rule below stills both.
+*/
+.ct-pin {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  animation: ct-pin-drop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.35) 0.25s both;
+  filter: drop-shadow(0 6px 8px rgb(23 43 58 / 0.35));
+}
+
+.ct-pin-ring {
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  width: 26px;
+  height: 10px;
+  margin-left: -13px;
+  border-radius: 9999px;
+  background: rgb(8 126 120 / 0.45);
+  animation: ct-ring 2.4s ease-out 1s infinite;
+}
+
+@keyframes ct-pin-drop {
+  from {
+    transform: translateY(-18px) scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(2px) scale(1.06);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ct-ring {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
 /* Respect reduced motion for CSS-driven effects */
 @media (prefers-reduced-motion: reduce) {
   *,

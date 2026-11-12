@@ -1,11 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import {
+  AnimatePresence,
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  type Variants,
+} from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
 import GoogleButton from '../../features/auth/GoogleButton';
 import EmailAuthForm from '../../features/auth/EmailAuthForm';
 import PhoneAuthForm from '../../features/auth/PhoneAuthForm';
 import MapPanel from '../../components/map/MapPanel';
+import MiniMapCard from '../../components/map/MiniMapCard';
+import TopoBackdrop from '../../components/common/TopoBackdrop';
 
 /*
   Login page — Smart Save-style split screen: the sign-in panel on the
@@ -13,21 +23,53 @@ import MapPanel from '../../components/map/MapPanel';
   Methods (owner's decision, 2026-11-12): Google · email with password
   OR one-time code · phone number with SMS code. No GitHub — this
   platform is for citizens, not only students and coders.
+
+  The panel is choreographed, not static (owner's redesign direction,
+  2026-11-12): a spring-cascade entrance, a living mini 3D map inside
+  the column, ambient Margalla-contour linework with a pointer glow,
+  the form lifted into a card, and a Report → Track → Verify ticker
+  that cycles on a timer. All loops respect prefers-reduced-motion.
 */
 
 type Method = 'email' | 'phone';
 
+const columnVariants: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.085, delayChildren: 0.1 } },
+};
+
+const riseVariants: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring', stiffness: 200, damping: 23 },
+  },
+};
+
 function BrandMark() {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand">
+      <motion.div
+        initial={{ y: -18, opacity: 0, scale: 0.6 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 15, delay: 0.2 }}
+        className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-brand"
+      >
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
           <path
             fill="#ffffff"
             d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"
           />
         </svg>
-      </div>
+        <motion.span
+          aria-hidden
+          className="absolute inset-0 rounded-lg border-2 border-brand"
+          initial={{ opacity: 0.55, scale: 1 }}
+          animate={{ opacity: 0, scale: 1.6 }}
+          transition={{ duration: 1.1, delay: 0.55, ease: 'easeOut' }}
+        />
+      </motion.div>
       <div>
         <p className="text-lg font-extrabold tracking-tight text-ink">
           CIVIC<span className="text-brand">TRACE</span>
@@ -38,20 +80,113 @@ function BrandMark() {
   );
 }
 
+const STEPS = [
+  { n: '1', title: 'Report', desc: 'Report with photo evidence' },
+  { n: '2', title: 'Track', desc: 'Track each department update' },
+  { n: '3', title: 'Verify', desc: 'Verify the resolution yourself' },
+] as const;
+
+function StepsTicker() {
+  const reduceMotion = useReducedMotion();
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const id = setInterval(
+      () => setActive((a) => (a + 1) % STEPS.length),
+      2600,
+    );
+    return () => clearInterval(id);
+  }, [reduceMotion]);
+
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {STEPS.map((step, i) => {
+        const on = reduceMotion || i === active;
+        return (
+          <div
+            key={step.n}
+            className={`rounded-xl border px-3 py-2.5 transition-colors duration-500 ${
+              on
+                ? 'border-brand/30 bg-brand-tint/60'
+                : 'border-line bg-white/50'
+            }`}
+          >
+            <p
+              className={`text-[11px] font-bold tracking-wide ${
+                on ? 'text-brand' : 'text-muted'
+              }`}
+            >
+              {step.n} · {step.title}
+            </p>
+            <p className="mt-0.5 text-[11px] leading-snug text-muted">
+              {step.desc}
+            </p>
+            <div className="mt-2 h-0.5 overflow-hidden rounded bg-line/70">
+              {on &&
+                (reduceMotion ? (
+                  <div className="h-full w-full bg-brand/50" />
+                ) : (
+                  <motion.div
+                    key={active}
+                    className="h-full bg-brand"
+                    initial={{ width: '0%' }}
+                    animate={{ width: '100%' }}
+                    transition={{ duration: 2.6, ease: 'linear' }}
+                  />
+                ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function LoginPage() {
   const { user, loading, demoMode } = useAuth();
   const [method, setMethod] = useState<Method>('email');
+  const reduceMotion = useReducedMotion();
+
+  // Pointer glow that trails the cursor across the paper column.
+  const mx = useMotionValue(-500);
+  const my = useMotionValue(-500);
+  const gx = useSpring(mx, { stiffness: 60, damping: 20 });
+  const gy = useSpring(my, { stiffness: 60, damping: 20 });
+  const glow = useMotionTemplate`radial-gradient(480px circle at ${gx}px ${gy}px, rgb(8 126 120 / 0.08), transparent 65%)`;
 
   if (!loading && user) return <Navigate to="/dashboard" replace />;
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       {/* ---- Sign-in panel ---- */}
-      <div className="flex w-full flex-col justify-center px-5 py-10 sm:px-10 lg:w-[540px] lg:shrink-0 lg:px-14">
-        <div className="mx-auto w-full max-w-md">
-          <BrandMark />
+      <div
+        className="relative flex w-full flex-col justify-center overflow-hidden px-5 py-10 sm:px-10 lg:w-[540px] lg:shrink-0 lg:px-14"
+        onMouseMove={(e) => {
+          if (reduceMotion) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          mx.set(e.clientX - rect.left);
+          my.set(e.clientY - rect.top);
+        }}
+      >
+        <TopoBackdrop />
+        <motion.div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{ background: glow }}
+        />
 
-          <div className="mt-10">
+        <motion.div
+          className="relative z-10 mx-auto w-full max-w-md"
+          variants={columnVariants}
+          initial="hidden"
+          animate="show"
+        >
+          <motion.div variants={riseVariants}>
+            <BrandMark />
+          </motion.div>
+
+          <motion.div variants={riseVariants} className="mt-9">
             <p className="eyebrow text-brand">Citizen access</p>
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink">
               Sign in to CivicTrace
@@ -60,73 +195,97 @@ export default function LoginPage() {
               Report civic problems with photo evidence, track every update
               from the department, and verify the fix yourself.
             </p>
-          </div>
+          </motion.div>
+
+          <motion.div variants={riseVariants} className="mt-6">
+            <MiniMapCard />
+          </motion.div>
 
           {demoMode && (
-            <div className="mt-5 rounded-lg border border-dashed border-status-amber/60 bg-status-amber/5 px-3.5 py-2.5 text-xs font-medium text-status-amber">
+            <motion.div
+              variants={riseVariants}
+              className="mt-5 rounded-lg border border-dashed border-status-amber/60 bg-status-amber/5 px-3.5 py-2.5 text-xs font-medium text-status-amber"
+            >
               Demo mode — the Supabase project is not connected yet, so
               sign-in is simulated and every code is shown on screen.
-            </div>
+            </motion.div>
           )}
 
-          <div className="mt-7">
-            <GoogleButton />
-          </div>
-
-          <div className="my-6 flex items-center gap-3" aria-hidden>
-            <span className="h-px flex-1 bg-line" />
-            <span className="text-xs font-medium text-muted">
-              or continue with
-            </span>
-            <span className="h-px flex-1 bg-line" />
-          </div>
-
-          {/* Email / phone method toggle */}
-          <div
-            className="mb-5 grid grid-cols-2 rounded-lg border border-line bg-white p-1"
-            role="tablist"
-            aria-label="Sign-in method"
+          {/* ---- Auth card ---- */}
+          <motion.div
+            variants={riseVariants}
+            className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_24px_50px_-24px_rgb(23_43_58/0.28)] sm:p-6"
           >
-            {(
-              [
-                { key: 'email', label: 'Email' },
-                { key: 'phone', label: 'Phone number' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.key}
-                role="tab"
-                aria-selected={method === tab.key}
-                onClick={() => setMethod(tab.key)}
-                className={`relative rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  method === tab.key ? 'text-white' : 'text-muted hover:text-ink'
-                }`}
-              >
-                {method === tab.key && (
-                  <motion.span
-                    layoutId="method-pill"
-                    className="absolute inset-0 rounded-md bg-navy"
-                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-              </button>
-            ))}
-          </div>
+            <GoogleButton />
 
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={method}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.18 }}
+            <div className="my-5 flex items-center gap-3" aria-hidden>
+              <span className="h-px flex-1 bg-line" />
+              <span className="text-xs font-medium text-muted">
+                or continue with
+              </span>
+              <span className="h-px flex-1 bg-line" />
+            </div>
+
+            {/* Email / phone method toggle */}
+            <div
+              className="mb-5 grid grid-cols-2 rounded-lg border border-line bg-paper p-1"
+              role="tablist"
+              aria-label="Sign-in method"
             >
-              {method === 'email' ? <EmailAuthForm /> : <PhoneAuthForm />}
-            </motion.div>
-          </AnimatePresence>
+              {(
+                [
+                  { key: 'email', label: 'Email' },
+                  { key: 'phone', label: 'Phone number' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  role="tab"
+                  aria-selected={method === tab.key}
+                  onClick={() => setMethod(tab.key)}
+                  className={`relative rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                    method === tab.key
+                      ? 'text-white'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {method === tab.key && (
+                    <motion.span
+                      layoutId="method-pill"
+                      className="absolute inset-0 rounded-md bg-navy"
+                      transition={{
+                        type: 'spring',
+                        stiffness: 420,
+                        damping: 34,
+                      }}
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              ))}
+            </div>
 
-          <div className="mt-8 border-t border-line pt-5">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={method}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.18 }}
+              >
+                {method === 'email' ? <EmailAuthForm /> : <PhoneAuthForm />}
+              </motion.div>
+            </AnimatePresence>
+          </motion.div>
+
+          <motion.div variants={riseVariants} className="mt-5">
+            <StepsTicker />
+          </motion.div>
+
+          <motion.div
+            variants={riseVariants}
+            className="mt-7 border-t border-line pt-5"
+          >
             <p className="text-xs leading-relaxed text-muted">
               <span className="font-semibold text-ink">
                 Department officers &amp; admins:
@@ -138,8 +297,8 @@ export default function LoginPage() {
               Demo build for a university semester project. Demonstration
               data is always labelled as simulated.
             </p>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </div>
 
       {/* ---- 3D map panel (desktop) ---- */}
