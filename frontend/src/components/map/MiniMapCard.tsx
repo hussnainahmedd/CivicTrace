@@ -136,7 +136,7 @@ export default function MiniMapCard() {
           backgroundSize: '36px 36px',
         }}
       />
-      <div ref={containerRef} className="absolute inset-0" />
+      <div ref={containerRef} className="h-full w-full" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-ink/35 to-transparent" />
       <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-ink/85 py-1.5 pl-2.5 pr-3 text-white backdrop-blur-sm">
         <span className="relative flex h-2 w-2">

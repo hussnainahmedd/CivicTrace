@@ -33,7 +33,7 @@ After deploying, register the Vercel URL in Supabase (Authentication → URL Con
 
 | Route | Page | Status |
 |---|---|---|
-| `/login` | Split-screen sign-in — Google · email (password or one-time code) · phone OTP — with a real 3D Islamabad map panel; the sign-in column is choreographed (spring entrance, live mini 3D map card, ambient contour backdrop, steps ticker) | Built 2026-11-12, redesigned 2026-11-12 |
+| `/login` | Split-screen sign-in — Google · email (password or one-time code) · phone OTP — even 2fr/2fr split with a real 3D Islamabad map panel; the sign-in column is choreographed (spring entrance, live mini 3D map card, ambient contour backdrop, steps ticker) | Built 2026-11-12, redesigned 2026-11-12 |
 | `/dashboard` | Post-login landing — intentionally empty; the citizen dashboard is built here next | Placeholder |
 
 ## How the folders work

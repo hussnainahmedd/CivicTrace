@@ -158,10 +158,10 @@ export default function LoginPage() {
   if (!loading && user) return <Navigate to="/dashboard" replace />;
 
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row">
+    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-[2fr_2fr]">
       {/* ---- Sign-in panel ---- */}
       <div
-        className="relative flex w-full flex-col justify-center overflow-hidden px-5 py-10 sm:px-10 lg:w-[540px] lg:shrink-0 lg:px-14"
+        className="relative flex w-full flex-col justify-center overflow-hidden px-5 py-10 sm:px-10 lg:px-14"
         onMouseMove={(e) => {
           if (reduceMotion) return;
           const rect = e.currentTarget.getBoundingClientRect();
@@ -177,7 +177,7 @@ export default function LoginPage() {
         />
 
         <motion.div
-          className="relative z-10 mx-auto w-full max-w-md"
+          className="relative z-10 mx-auto w-full max-w-md lg:max-w-lg"
           variants={columnVariants}
           initial="hidden"
           animate="show"
@@ -302,7 +302,7 @@ export default function LoginPage() {
       </div>
 
       {/* ---- 3D map panel (desktop) ---- */}
-      <div className="relative hidden flex-1 lg:block">
+      <div className="relative hidden lg:block">
         <MapPanel />
         <div className="pointer-events-none absolute left-6 top-6 max-w-sm rounded-xl bg-ink/85 p-5 text-white backdrop-blur-sm">
           <p className="eyebrow text-white/70">The platform</p>

@@ -28,6 +28,7 @@
 | 2026-11-12 | **Login is live** — Google, email + password and email one-time code all tested working on the Vercel deployment against the real Supabase project. Code emails send through Gmail SMTP on port 465 (587 stalled with 504 timeouts); the project's Email OTP length is set to 6 to match the page's 6-digit code input (the project's 8-digit default was the root cause of "invalid code" reports). |
 | 2026-11-12 | **Phone OTP — pending by decision:** Twilio free trials are unavailable in Pakistan, so no SMS provider is connected yet. The phone form is built and activates unchanged once a provider (paid Twilio, Vonage, …) is connected. |
 | 2026-11-12 | **Login page redesign:** the sign-in column is fully choreographed — spring entrance cascade, a live mini 3D map card inside the column, Margalla-contour backdrop with a pointer glow, the form lifted into a card, and a cycling Report → Track → Verify ticker — within the same locked design system. |
+| 2026-11-12 | **Login layout: even 2fr / 2fr split** between the sign-in column and the map panel (owner's direction). **Blank-map bug fixed:** MapLibre's stylesheet sets `.maplibregl-map { position: relative }` and imports after Tailwind, which defeats a Tailwind `absolute inset-0` map container and collapses it to zero height (canvas falls back to 300px, nothing ever paints, no error anywhere). Map containers now size with `h-full w-full`; root cause proven by local replication against a mirrored tile server. |
 
 ## Pending (owner decides — do not choose alone)
 

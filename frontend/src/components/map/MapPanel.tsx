@@ -105,7 +105,12 @@ export default function MapPanel() {
           backgroundSize: '44px 44px',
         }}
       />
-      <div ref={containerRef} className="absolute inset-0" />
+      {/* The map container sizes with h-full, never absolute inset-0:
+          MapLibre's own stylesheet sets .maplibregl-map to
+          position:relative (it imports after Tailwind), which defeats
+          inset-0 and collapses the container to zero height — the bug
+          that left both login maps blank until 2026-11-12. */}
+      <div ref={containerRef} className="h-full w-full" />
       <div className="pointer-events-none absolute bottom-4 left-4 rounded-lg bg-ink/85 px-3.5 py-2.5 text-white backdrop-blur-sm">
         <p className="eyebrow text-white/70">Live map · Islamabad</p>
         <p className="mt-0.5 text-xs text-white/85">
