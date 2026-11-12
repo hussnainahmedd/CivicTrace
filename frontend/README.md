@@ -2,12 +2,31 @@
 
 The CivicTrace web interface: what citizens, department officers, and administrators see and use.
 
-> Structure only — no code here yet. The React app will be built in this folder once development starts.
+> **In development.** The app scaffold (Vite + React + TypeScript + Tailwind CSS) and the login page are built.
 
 ## Tech direction (decided)
 
-- **React** — confirmed by the project owner (2026-11-11).
-- Build tool and UI template — **not selected yet**. No template will be installed until the owner chooses one.
+- **React + Vite + TypeScript** — React confirmed by the project owner (2026-11-11); scaffolded 2026-11-12.
+- **Tailwind CSS v4** + the project's own design system, per the approved frontend design decision (2026-11-12) — light civic identity: warm paper, navy ink, teal primary.
+- **Supabase** — authentication (Google, email password/OTP, phone OTP) and the PostgreSQL database.
+- **MapLibre GL** — the real Islamabad map (OpenStreetMap data, 3D buildings).
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env   # fill in VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY
+npm run dev            # http://localhost:5173
+```
+
+Without Supabase keys the app runs in a clearly labelled **demo mode**: sign-in is simulated and one-time codes are shown on screen, so every flow can still be demonstrated.
+
+## Pages
+
+| Route | Page | Status |
+|---|---|---|
+| `/login` | Split-screen sign-in — Google · email (password or one-time code) · phone OTP — with a real 3D Islamabad map panel | Built 2026-11-12 |
+| `/app` | Post-login landing — intentionally empty; the citizen dashboard is built here next | Placeholder |
 
 ## How the folders work
 

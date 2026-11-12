@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/*
+  CivicTrace design tokens — from the approved design concept:
+  warm off-white paper, deep navy ink, teal primary, amber/red status only.
+*/
+@theme {
+  --font-sans: "Inter", ui-sans-system, system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
+
+  --color-paper: #f6f8f6;
+  --color-ink: #172b3a;
+  --color-navy: #183747;
+  --color-brand: #087e78;
+  --color-brand-dark: #06665f;
+  --color-brand-tint: #e6f4f1;
+  --color-line: #e2e9e8;
+  --color-muted: #5b7183;
+  --color-status-amber: #a96516;
+  --color-status-red: #b94b48;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Small-caps eyebrow label used across the identity */
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Visible focus state for keyboard users (accessibility) */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion for CSS-driven effects */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

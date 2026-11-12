@@ -1,8 +1,8 @@
 # CivicTrace
 
-> **Status: Planning / Pre-Development — structure ready**
+> **Status: In development — frontend started (login page built)**
 >
-> CivicTrace is being prepared, not developed yet. The full project structure (frontend, backend, AI, and documents) is in place. No application code exists in this repository yet.
+> Development began on 2026-11-12. Both AI models are trained, the database lives in Supabase, and the first frontend page — login — is built. This README is updated with every commit, so it always reflects what actually exists.
 
 **Smart Islamabad Civic Intelligence and Accountability Platform** — an individual BS Computer Science semester project.
 
@@ -44,22 +44,23 @@ Specialized departments are proposed so complaints are routed by responsibility 
 9. **Sanitation & Public Facilities** — dirty public spaces, damaged public toilets, public facility maintenance
 10. **Telecommunications & Public Infrastructure** — damaged public utility cabinets, exposed communication cables, damaged communication infrastructure
 
-## Planned AI Models
+## AI Models
 
-AI integration is a major part of the project vision. CivicTrace is expected to include genuinely trained AI models, not fake AI predictions. **No model has been trained, tested, or validated yet, and no accuracy figures exist.**
+AI integration is a major part of the project. Both planned models have been **genuinely trained** (YOLO11n, trained on Kaggle) and their weights and metrics live in this repository under `ai/models/`. The figures below are measured on the international training datasets — **not** on Islamabad photographs. A local Islamabad test set is still to be collected and evaluated, and international accuracy is never presented as local accuracy.
 
 ### Model 01 — Road Damage Detection
 
 - **Proposed dataset:** RDD2022 (Road Damage Detection 2022)
 - **Potential categories:** potholes, longitudinal cracks, transverse cracks, alligator cracks
 - **Planned behaviour:** a citizen uploads a photograph of a damaged road; the trained model detects visible damage, identifies possible categories, returns prediction confidence, draws bounding boxes where supported, and the system recommends the Roads & Infrastructure Department.
-- The model must be evaluated using local Islamabad road photographs where possible. International dataset performance must not automatically be presented as proof of local accuracy.
+- **Trained (2026-11-12):** YOLO11n, 10 epochs on all RDD2022 countries — full-validation mAP50 **0.4599** (precision 0.5310, recall 0.4498). On the India-only validation subset (1,204 images — the closest available proxy for Islamabad conditions) mAP50 is **0.2664**; transverse cracks (D10) are almost undetected there (AP50 0.0021) while alligator cracks (D20) are strongest (0.4591). Weights: `ai/models/road-damage/best.pt`. Local Islamabad evaluation is still pending — see `ai/evaluation/`.
 
 ### Model 02 — Garbage and Litter Detection
 
 - **Proposed dataset:** TACO (Trash Annotations in Context)
 - **Potential categories:** plastic bottles, plastic bags, wrappers, cans and containers, paper and cardboard, other visible litter
 - **Planned behaviour:** a citizen uploads a photograph of garbage or litter; the model detects visible waste objects, returns predicted categories and confidence, and the system recommends the Waste Management Department.
+- **Trained (2026-11-12):** YOLO11n, 50 epochs on TACO narrowed to 6 classes (Bottle, Can, Paper, Plastic bag - wrapper, Cup, Carton) — validation mAP50 **0.5234** (precision 0.6561, recall 0.4939). Weights: `ai/models/litter/best.pt`. Local Islamabad evaluation is still pending.
 
 ### Additional AI capabilities to investigate
 
@@ -116,18 +117,17 @@ Premium SaaS + Smart City Technology + Civic Intelligence + Modern Editorial Des
 
 **Decided (2026-11-11):**
 
-- **Frontend:** React.js
+- **Frontend:** React.js (Vite + TypeScript + Tailwind CSS), with the design system from the approved frontend design decision (2026-11-12)
 - **Backend:** NestJS / Node.js
-- **AI:** Python-based model training and inference are being considered.
+- **Database:** Supabase (PostgreSQL + Supabase Auth) — decided 2026-11-12; the project owner created the Supabase project
+- **AI:** Python + YOLO11n, trained on Kaggle — both models delivered (see above)
 
 **Still pending (owner decides):**
 
-- **Frontend template** — not selected. No template will be installed until the owner chooses one.
-- **Database provider** — not decided. Supabase is one candidate; other PostgreSQL-based options may also be evaluated.
 - **Backend hosting** — Render versus Heroku, not decided.
-- **Frontend hosting** — Vercel is a candidate.
-- **Final architecture and deployment** — not selected.
-- **AI model architecture, training environment, and deployment strategy** — not decided.
+- **Frontend hosting** — Vercel is a candidate, not locked.
+- **SMS provider for phone OTP** — Twilio trial vs simulated until wired, not decided.
+- **Final deployment architecture** — not selected.
 
 ## Repository Structure
 
@@ -150,6 +150,8 @@ CivicTrace/
 │   ├── datasets/        # rdd2022, taco, local-islamabad (notes only)
 │   ├── training/        # road-damage, litter
 │   ├── inference/ evaluation/ models/ notebooks/
+├── supabase/            # Database migrations (run in the Supabase SQL Editor)
+│   └── migrations/
 └── docs/                # Project documents (see below)
 ```
 
@@ -174,22 +176,25 @@ Every folder has a short README explaining what belongs there. Structure only �
 
 The following decisions are explicitly **not made** and will not be made without the project owner's approval:
 
-- Frontend template — not selected. No template will be installed and no frontend will be generated before selection.
 - Backend hosting — Render versus Heroku, not decided.
-- Database provider — not decided.
-- Final architecture — not selected.
-- Deployment architecture — not decided.
-- Model architecture, training environment, and deployment strategy — not decided.
+- Frontend hosting — Vercel is a candidate, not locked.
+- SMS provider for phone OTP — not decided.
+- Deployment architecture — not selected.
 - Development roadmap dates — not finalized.
 
 ## Development Status
 
-**Planning / Pre-Development — structure ready.**
+**In development** — started 2026-11-12 on the owner's go-ahead. This README is updated with every commit.
 
-- The full folder structure and all project documents are in place.
-- No frontend, backend, database schema, API, authentication, deployment configuration, model code, or dataset downloads exist yet.
-- No development branches, daily development commits, or deployed URLs exist.
-- Development will begin only after the project owner finalizes the remaining decisions (frontend template, database, hosting, AI strategy, roadmap) — and the owner explicitly starts development.
+### What's built
+
+- **AI models (trained 2026-11-12):** road damage + litter YOLO11n weights, training metrics and the India-only evaluation, in `ai/models/` and `ai/evaluation/`.
+- **Frontend — login page (2026-11-12):** split-screen sign-in with a real 3D Islamabad map (MapLibre + OpenStreetMap data). Methods: **Google**, **email + password**, **email + one-time code**, **phone number + SMS code** (no GitHub — the platform is for citizens). Every field validates in real time with regular expressions. After login, the app lands on an intentionally empty page where the citizen dashboard will be built next. Authentication runs on Supabase Auth; until the project keys are added to `frontend/.env`, the page runs in a clearly labelled demo mode where sign-in is simulated and codes are shown on screen.
+- **Database — profiles (migration ready):** `supabase/migrations/20261112_001_profiles.sql` creates the `profiles` table (role: citizen / officer / admin), Row Level Security policies (users see only their own row), a trigger that stops users promoting their own role, and a trigger that creates a profile automatically on signup. Apply it from the Supabase SQL Editor.
+
+### Course concepts in this build
+
+From the Full Stack Web Development course outline: authentication & authorization (Week 9) via Supabase Auth + roles + RLS · controlled form components and React Router (Week 14) · regex-based real-time validation and form parsing (Week 6) · components, state and lifecycle (Weeks 11–12) · custom hooks and Context API session state (Week 13) · responsive grid layouts (Week 2) · PostgreSQL (Week 10). The full concept map is `docs/COURSE_CONCEPT_MAP.md`.
 
 ---
 

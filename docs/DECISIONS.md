@@ -15,20 +15,23 @@
 | 2026-11-10 | Demo data must be clearly labelled simulated, never presented as genuine government records. No fake partnerships, stats, or testimonials. |
 | 2026-11-11 | Tech stack: **React** frontend, **NestJS (Node.js)** backend. |
 | 2026-11-11 | Full project structure created (frontend, backend, AI, docs) — structure only, no code. |
+| 2026-11-12 | Frontend design decided: shadcn-style design system with the light civic identity (warm paper, navy ink, teal primary); page-by-page design map chosen from Dribbble references and the owner's inspiration pack; hero is a real 3D MapLibre Islamabad map. |
+| 2026-11-12 | AI models trained on Kaggle: road damage YOLO11n (RDD2022 all countries; mAP50 0.4599 full validation, 0.2664 India-only) and litter YOLO11n (TACO narrowed to 6 classes; mAP50 0.5234). Weights live in `ai/models/`. |
+| 2026-11-12 | Course alignment: the build deliberately uses concepts from the Full Stack Web Development course outline (map in `docs/COURSE_CONCEPT_MAP.md`). |
+| 2026-11-12 | **Development started** — owner's go-ahead; first page built is the login page. |
+| 2026-11-12 | **Database provider: Supabase** (PostgreSQL + Supabase Auth) — the owner created the CivicTrace Supabase project. The database is built page-by-page alongside the frontend; migrations live in `supabase/migrations/`. |
+| 2026-11-12 | Login methods: Google + email (password OR one-time code) + phone number with OTP. GitHub login explicitly excluded — the platform serves citizens, not only students and coders. Officers/admins sign in with admin-issued email + password. |
+| 2026-11-12 | Standing rule: the README is updated with every commit, so it grows along with the features. |
 
 ## Pending (owner decides — do not choose alone)
 
 | Decision | Options on the table |
 |---|---|
-| Frontend template | Free React templates (Tailwind / Shadcn / TailAdmin / others) — not selected |
-| Frontend build tooling | To be confirmed with the template choice |
 | Backend hosting | Render vs Heroku — not decided |
-| Database provider | Supabase is one candidate; other PostgreSQL options may be evaluated |
 | Frontend hosting | Vercel is a candidate |
 | Final architecture | Follows the decisions above |
-| AI model architecture | Not decided |
-| AI training environment | Not decided |
 | AI deployment strategy | Not decided |
+| SMS provider for phone OTP | Twilio trial vs simulated until wired — not decided |
 | Number of Islamabad sectors in v1 | Not decided |
 | Development roadmap dates | Owner sets the schedule when development starts |
 
