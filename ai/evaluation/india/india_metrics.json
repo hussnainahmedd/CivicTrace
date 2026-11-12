@@ -1,0 +1,18 @@
+{
+  "model": "yolo11n",
+  "weights": "ai/models/road-damage/best.pt (commit 10aaf339)",
+  "dataset": "rdd2022-yolo-crackscan-v2",
+  "split": "India-only val (closest proxy for Islamabad)",
+  "n_india_val_images": 1204,
+  "india_map50": 0.2664,
+  "india_map50_95": 0.1118,
+  "india_precision": 0.3166,
+  "india_recall": 0.292,
+  "per_class_ap50": {
+    "D00": 0.252,
+    "D10": 0.0021,
+    "D20": 0.4591,
+    "D40": 0.3525
+  },
+  "note": "Full-val mAP50 for the same weights is 0.4599; this number is the India-only subset of that val split."
+}
