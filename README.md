@@ -177,7 +177,6 @@ Every folder has a short README explaining what belongs there. Structure only �
 The following decisions are explicitly **not made** and will not be made without the project owner's approval:
 
 - Backend hosting — Render versus Heroku, not decided.
-- Frontend hosting — Vercel is a candidate, not locked.
 - SMS provider for phone OTP — not decided.
 - Deployment architecture — not selected.
 - Development roadmap dates — not finalized.
@@ -192,6 +191,7 @@ The following decisions are explicitly **not made** and will not be made without
 - **Frontend — login page (2026-11-12):** split-screen sign-in with a real 3D Islamabad map (MapLibre + OpenStreetMap data). Methods: **Google**, **email + password**, **email + one-time code**, **phone number + SMS code** (no GitHub — the platform is for citizens). Every field validates in real time with regular expressions. After login, the app lands on an intentionally empty page where the citizen dashboard will be built next. Authentication runs on Supabase Auth; until the project keys are added to `frontend/.env`, the page runs in a clearly labelled demo mode where sign-in is simulated and codes are shown on screen.
 - **Database — profiles (migration ready):** `supabase/migrations/20261112_001_profiles.sql` creates the `profiles` table (role: citizen / officer / admin), Row Level Security policies (users see only their own row), a trigger that stops users promoting their own role, and a trigger that creates a profile automatically on signup. Apply it from the Supabase SQL Editor.
 - **Backend — auth slice (2026-11-12):** NestJS API in `backend/` — `GET /health`, plus `GET /auth/me` protected by a guard that verifies the Supabase JWT (Week 9: guards, authentication, authorization). The empty dashboard page reads the caller's role from it live. Boot-tested: health 200, unauthenticated `/auth/me` 401.
+- **Frontend hosting — Vercel (decided 2026-11-12):** the frontend deploys to Vercel from the `frontend/` folder; `frontend/vercel.json` carries the SPA rewrite so refreshing `/login` or `/dashboard` never 404s. The Vercel URL is registered in Supabase (Site URL + redirect URLs) alongside localhost for development.
 
 ### Course concepts in this build
 

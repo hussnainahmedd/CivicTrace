@@ -21,6 +21,16 @@ npm run dev            # http://localhost:5173
 
 Without Supabase keys the app runs in a clearly labelled **demo mode**: sign-in is simulated and one-time codes are shown on screen, so every flow can still be demonstrated.
 
+## Deploy (Vercel)
+
+Import the GitHub repo in Vercel and set:
+
+- **Root Directory:** `frontend`
+- **Framework:** Vite (auto-detected) — build `npm run build`, output `dist`
+- **Environment variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_BASE_URL` (the deployed backend URL — can be added later; login works without it because auth talks directly to Supabase, the backend only supplies the profile/role)
+
+`vercel.json` in this folder rewrites every path to `index.html`, so React Router pages survive a refresh. After deploying, register the Vercel URL in Supabase (Authentication → URL Configuration): Site URL + a redirect URL for `/dashboard`.
+
 ## Pages
 
 | Route | Page | Status |

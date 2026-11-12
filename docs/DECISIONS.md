@@ -23,13 +23,13 @@
 | 2026-11-12 | Login methods: Google + email (password OR one-time code) + phone number with OTP. GitHub login explicitly excluded — the platform serves citizens, not only students and coders. Officers/admins sign in with admin-issued email + password. |
 | 2026-11-12 | Standing rule: the README is updated with every commit, so it grows along with the features. |
 | 2026-11-12 | Login stack architecture: Supabase Auth issues the session (frontend); the NestJS API verifies the JWT with a guard and serves the profile/role; profiles + RLS live in Supabase Postgres. Successful login lands on the empty `/dashboard` page, where the citizen dashboard is built next. |
+| 2026-11-12 | **Frontend hosting: Vercel** — the owner deploys the frontend there and registers the Vercel URL in Supabase (Site URL + redirect URLs), keeping localhost for development. |
 
 ## Pending (owner decides — do not choose alone)
 
 | Decision | Options on the table |
 |---|---|
 | Backend hosting | Render vs Heroku — not decided |
-| Frontend hosting | Vercel is a candidate |
 | Final architecture | Follows the decisions above |
 | AI deployment strategy | Not decided |
 | SMS provider for phone OTP | Twilio trial vs simulated until wired — not decided |
