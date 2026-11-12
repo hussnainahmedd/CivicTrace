@@ -22,10 +22,10 @@ npm run start:dev      # http://localhost:3000
 
 | Route | Access | What it returns |
 |---|---|---|
-| `GET /health` | Public | Liveness check |
-| `GET /auth/me` | Signed-in users only — `SupabaseAuthGuard` verifies the Bearer JWT | The caller's identity + profile, including their role (citizen / officer / admin) |
+| `GET /api/health` | Public | Liveness check |
+| `GET /api/auth/me` | Signed-in users only — `SupabaseAuthGuard` verifies the Bearer JWT | The caller's identity + profile, including their role (citizen / officer / admin) |
 
-Boot-tested 2026-11-12: `/health` answers 200; `/auth/me` answers 401 without a token and 401 with an invalid token.
+Boot-tested 2026-11-12 (under the `/api` prefix): `/api/health` answers 200; `/api/auth/me` answers 401 without a token and 401 with an invalid token; the un-prefixed paths answer 404. All routes carry the `/api` prefix — on Vercel, the project routes `/api/*` to this service.
 
 ## How the folders work
 

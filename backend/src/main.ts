@@ -11,6 +11,11 @@ import { AppModule } from './app/app.module';
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
 
+  // Every route lives under /api — on Vercel, the project routes
+  // /api/* to this backend service and everything else to the
+  // frontend, so local and deployed paths agree exactly.
+  app.setGlobalPrefix('api');
+
   app.enableCors({
     origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
     credentials: true,

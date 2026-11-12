@@ -21,15 +21,13 @@ npm run dev            # http://localhost:5173
 
 Without Supabase keys the app runs in a clearly labelled **demo mode**: sign-in is simulated and one-time codes are shown on screen, so every flow can still be demonstrated.
 
-## Deploy (Vercel)
+## Deploy (Vercel services)
 
-Import the GitHub repo in Vercel and set:
+The whole repo deploys as ONE Vercel project, configured by the `vercel.json` in the repository root: this frontend is the `frontend` service (every path), and the NestJS API is the `backend` service under `/api`. Import the GitHub repo in Vercel at the repo root — no per-folder settings needed.
 
-- **Root Directory:** `frontend`
-- **Framework:** Vite (auto-detected) — build `npm run build`, output `dist`
-- **Environment variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_BASE_URL` (the deployed backend URL — can be added later; login works without it because auth talks directly to Supabase, the backend only supplies the profile/role)
+Environment variables (shared by both services): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`. Do **not** set `VITE_API_BASE_URL` on Vercel — the API is same-origin under `/api` there; that variable exists only for local dev (backend on localhost:3000).
 
-`vercel.json` in this folder rewrites every path to `index.html`, so React Router pages survive a refresh. After deploying, register the Vercel URL in Supabase (Authentication → URL Configuration): Site URL + a redirect URL for `/dashboard`.
+After deploying, register the Vercel URL in Supabase (Authentication → URL Configuration): Site URL + a redirect URL for `/dashboard`.
 
 ## Pages
 
