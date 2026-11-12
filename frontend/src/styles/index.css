@@ -100,8 +100,22 @@ body {
   }
 }
 
-/* Respect reduced motion for CSS-driven effects */
-@media (prefers-reduced-motion: reduce) {
+/* Departments marquee on the landing page — a slow, seamless crawl.
+   The track holds the list twice and slides by exactly half. */
+.ct-marquee {
+  animation: ct-marquee 38s linear infinite;
+}
+
+@keyframes ct-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Respect reduced motion for CSS-driven effects */@media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
