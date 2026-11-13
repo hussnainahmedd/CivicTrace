@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
+import { locateUserOnMap } from './userLocation';
 
 /*
   HeroMap — the landing page's centrepiece: a real, interactive 3D
@@ -113,6 +114,14 @@ export default function HeroMap() {
             )
             .addTo(map);
         }
+
+        // Open on the visitor's own location when they allow it
+        // (owner's direction) — locating also stops the rotation.
+        locateUserOnMap(map, {
+          onLocated: () => {
+            interacted = true;
+          },
+        });
 
         if (!reduceMotion) {
           const spin = () => {

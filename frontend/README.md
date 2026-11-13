@@ -33,7 +33,7 @@ After deploying, register the Vercel URL in Supabase (Authentication → URL Con
 
 | Route | Page | Status |
 |---|---|---|
-| `/` | Public landing page — Zevqyn-style header (Log in / Sign up top-right), live interactive 3D Islamabad hero map, how-it-works, departments, AI models with real metrics, roles, CTA, footer | Built 2026-11-12 |
+| `/` | Public landing page (v3) — full-bleed live 3D Islamabad map hero with display type, pin-and-check logo header (Log in / Sign up), rotated departments ticker, simulated live feed, editorial how-it-works, departments index, dark AI band with real metrics, roles, CTA, footer | Built 2026-11-12, rebuilt 2026-11-13 |
 | `/login` | Split-screen sign-in — Google · email (password or one-time code) · phone OTP — even 2fr/2fr split with a real 3D Islamabad map panel; the sign-in column is choreographed (spring entrance, live mini 3D map card, ambient contour backdrop, steps ticker) | Built 2026-11-12, redesigned 2026-11-12 |
 | `/dashboard` | Post-login landing — intentionally empty; the citizen dashboard is built here next | Placeholder |
 

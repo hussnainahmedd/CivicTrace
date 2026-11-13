@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
+import { locateUserOnMap } from './userLocation';
 
 /*
   MapPanel — the real Islamabad map on the login screen.
@@ -83,6 +84,10 @@ export default function MapPanel() {
             ),
           )
           .addTo(map);
+
+        // Open on the visitor's own location when they allow it
+        // (owner's direction); otherwise the Islamabad view stays.
+        locateUserOnMap(map);
       });
     } catch {
       map = null; // Placeholder underneath remains visible.

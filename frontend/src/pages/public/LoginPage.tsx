@@ -16,6 +16,7 @@ import PhoneAuthForm from '../../features/auth/PhoneAuthForm';
 import MapPanel from '../../components/map/MapPanel';
 import MiniMapCard from '../../components/map/MiniMapCard';
 import TopoBackdrop from '../../components/common/TopoBackdrop';
+import LogoMark from '../../components/common/Logo';
 
 /*
   Login page — Smart Save-style split screen: the sign-in panel on the
@@ -54,17 +55,12 @@ function BrandMark() {
         initial={{ y: -18, opacity: 0, scale: 0.6 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={{ type: 'spring', stiffness: 320, damping: 15, delay: 0.2 }}
-        className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-brand"
+        className="relative flex items-center justify-center"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
-          <path
-            fill="#ffffff"
-            d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"
-          />
-        </svg>
+        <LogoMark size={42} />
         <motion.span
           aria-hidden
-          className="absolute inset-0 rounded-lg border-2 border-brand"
+          className="absolute inset-0 rounded-full border-2 border-brand"
           initial={{ opacity: 0.55, scale: 1 }}
           animate={{ opacity: 0, scale: 1.6 }}
           transition={{ duration: 1.1, delay: 0.55, ease: 'easeOut' }}
