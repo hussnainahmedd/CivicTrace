@@ -34,6 +34,7 @@
 | 2026-11-13 | **Landing page rebuilt (v3)** after the owner judged v1/v2 as looking "made by AI": the hero is the live map itself (full-bleed), display type pairs a heavy grotesque with Fraunces serif italics, a rotated ink ticker cuts across the page, steps and departments became editorial index rows (no card grids), a simulated live-activity feed rotates real-looking reports, and a film-grain overlay textures the page. Same tokens, same honest-data rules. |
 | 2026-11-13 | **Live user location on maps** (owner's direction): the landing hero map and the login side map request the browser's geolocation once; on allow, the map flies to the visitor with a pulsing "You are here" dot — on denial or unavailability the Islamabad view simply stays. |
 | 2026-11-13 | **Logo designed**: a location pin whose centre is a bold check — "it happened here" + "the fix was verified" — in brand teal. It ships in the header (landing + login), as `public/favicon.svg` for the browser tab, plus PNG fallbacks (32px favicon, 180px apple-touch-icon). |
+| 2026-11-13 | **Citizen dashboard built** into the formerly empty `/dashboard`: real per-citizen stats + My Complaints from `public.complaints` (migration 002, RLS own-rows only), designed loading / empty / database-pending states — no invented data. `/report` added as an honest placeholder; the complaint form is the next page. |
 
 ## Pending (owner decides — do not choose alone)
 

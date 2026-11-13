@@ -1,0 +1,374 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { motion, type Variants } from 'framer-motion';
+import { useAuth } from '../../store/AuthContext';
+import { fetchMyProfile } from '../../services/api';
+import { listMyComplaints } from '../../services/complaints';
+import {
+  ACTIVE_STATUSES,
+  CATEGORY_LABELS,
+  STATUS_META,
+  type Complaint,
+} from '../../types/complaint';
+import Brand from '../../components/common/Brand';
+import LogoMark from '../../components/common/Logo';
+
+/*
+  Citizen dashboard — the page a citizen lands on after login
+  (the CMC civic pattern from the page map). Everything on it is
+  the citizen's REAL data: stats computed from their own complaints
+  in Supabase, and the My Complaints list below them. A citizen with
+  no reports gets a designed empty state, never invented numbers.
+  If migration 002 has not been run yet, the page says the reports
+  database is pending instead of faking an empty list.
+*/
+
+const riseVariants: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring', stiffness: 180, damping: 24 },
+  },
+};
+
+const staggerVariants: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
+};
+
+function timeGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(iso));
+}
+
+export default function DashboardPage() {
+  const { user, loading, accessToken, signOut } = useAuth();
+  const navigate = useNavigate();
+  const [role, setRole] = useState<string>('citizen');
+  const [complaints, setComplaints] = useState<Complaint[]>([]);
+  const [dataState, setDataState] = useState<'loading' | 'ready' | 'unavailable'>(
+    'loading',
+  );
+
+  useEffect(() => {
+    if (!accessToken) return;
+    let cancelled = false;
+    void fetchMyProfile(accessToken).then((profile) => {
+      if (!cancelled && profile?.role) setRole(profile.role);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken]);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    void listMyComplaints(user.id).then((result) => {
+      if (cancelled) return;
+      setComplaints(result.complaints);
+      setDataState(result.unavailable ? 'unavailable' : 'ready');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const stats = useMemo(() => {
+    const total = complaints.length;
+    const active = complaints.filter((c) =>
+      ACTIVE_STATUSES.includes(c.status),
+    ).length;
+    const resolved = complaints.filter(
+      (c) => c.status === 'resolved' || c.status === 'verified',
+    ).length;
+    const awaiting = complaints.filter((c) => c.status === 'resolved').length;
+    return { total, active, resolved, awaiting };
+  }, [complaints]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper">
+        <p className="text-sm text-muted">Loading your session…</p>
+      </div>
+    );
+  }
+
+  if (!user) return <Navigate to="/login" replace />;
+
+  async function handleSignOut() {
+    await signOut();
+    navigate('/login', { replace: true });
+  }
+
+  const today = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date());
+
+  const statBlocks = [
+    { label: 'Total reports', value: stats.total },
+    { label: 'In progress', value: stats.active },
+    { label: 'Resolved', value: stats.resolved },
+    { label: 'Awaiting your verification', value: stats.awaiting },
+  ];
+
+  return (
+    <div className="min-h-screen bg-paper">
+      <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/85 backdrop-blur-md">
+        <div className="mx-auto flex h-[68px] w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+          <Link to="/" aria-label="CivicTrace home">
+            <Brand />
+          </Link>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-sm text-muted md:block">
+              {user.label}
+            </span>
+            <span className="rounded-full bg-brand-tint px-2.5 py-1 text-xs font-semibold text-brand-dark">
+              {role}
+            </span>
+            <button
+              onClick={handleSignOut}
+              className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink transition-all hover:border-muted/50 active:scale-[0.97]"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <motion.main
+        variants={staggerVariants}
+        initial="hidden"
+        animate="show"
+        className="mx-auto w-full max-w-6xl px-5 py-9 sm:px-8 lg:py-11"
+      >
+        {/* Greeting */}
+        <motion.div variants={riseVariants}>
+          <p className="eyebrow text-brand">{today}</p>
+          <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-ink sm:text-[2.75rem]">
+            {timeGreeting()}.
+          </h1>
+          <p className="mt-2 max-w-lg text-base leading-relaxed text-muted">
+            Everything you have reported to the city — and everything
+            still moving — lives here.
+          </p>
+        </motion.div>
+
+        {/* Stats — computed from his real complaints */}
+        <motion.section
+          variants={riseVariants}
+          aria-label="Your report statistics"
+          className="mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] lg:grid-cols-4"
+        >
+          {statBlocks.map((stat, i) => (
+            <div
+              key={stat.label}
+              className={`px-5 py-5 ${i > 0 ? 'border-l border-line/80' : ''} ${
+                i >= 2 ? 'max-lg:border-t max-lg:border-line/80' : ''
+              } ${i === 2 ? 'max-lg:border-l-0' : ''}`}
+            >
+              {dataState === 'loading' ? (
+                <div className="h-9 w-12 animate-pulse rounded-md bg-line/70" />
+              ) : (
+                <p className="text-[2rem] font-extrabold leading-none text-ink">
+                  {dataState === 'unavailable' ? '—' : stat.value}
+                </p>
+              )}
+              <p className="mt-1.5 text-xs font-semibold leading-snug text-muted">
+                {stat.label}
+              </p>
+            </div>
+          ))}
+        </motion.section>
+
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1.65fr_1fr]">
+          {/* My complaints */}
+          <motion.section
+            variants={riseVariants}
+            aria-label="My complaints"
+            className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]"
+          >
+            <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
+              <h2 className="text-base font-extrabold tracking-tight text-ink">
+                My complaints
+              </h2>
+              {dataState === 'ready' && (
+                <span className="rounded-full bg-brand-tint px-2.5 py-1 text-xs font-bold text-brand-dark">
+                  {complaints.length} total
+                </span>
+              )}
+            </div>
+
+            {dataState === 'loading' && (
+              <div className="space-y-3 px-5 py-5 sm:px-6" aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex items-center gap-3.5">
+                    <div className="h-2.5 w-2.5 animate-pulse rounded-full bg-line" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3.5 w-2/3 animate-pulse rounded bg-line/80" />
+                      <div className="h-3 w-1/3 animate-pulse rounded bg-line/60" />
+                    </div>
+                    <div className="h-6 w-20 animate-pulse rounded-full bg-line/70" />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {dataState === 'unavailable' && (
+              <div className="px-5 py-10 text-center sm:px-6">
+                <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted">
+                  Your reports database isn't switched on yet — the
+                  complaints table (migration 002) still needs to be
+                  created in Supabase. Once it runs, everything you file
+                  will appear here.
+                </p>
+              </div>
+            )}
+
+            {dataState === 'ready' && complaints.length === 0 && (
+              <div className="px-5 py-12 text-center sm:px-6">
+                <div className="mx-auto w-fit opacity-90">
+                  <LogoMark size={52} />
+                </div>
+                <h3 className="mt-4 text-lg font-extrabold tracking-tight text-ink">
+                  No reports yet
+                </h3>
+                <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-muted">
+                  The first pothole, streetlight or garbage pile you
+                  report will live here — with its full public timeline.
+                </p>
+                <Link
+                  to="/report"
+                  className="mt-5 inline-block rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white shadow-[0_14px_28px_-12px_rgb(8_126_120/0.7)] transition-all hover:bg-brand-dark active:scale-[0.97]"
+                >
+                  Report your first problem
+                </Link>
+              </div>
+            )}
+
+            {dataState === 'ready' && complaints.length > 0 && (
+              <ul className="divide-y divide-line/70">
+                {complaints.map((complaint) => {
+                  const meta = STATUS_META[complaint.status];
+                  return (
+                    <li
+                      key={complaint.id}
+                      className="flex items-center gap-3.5 px-5 py-4 transition-colors hover:bg-paper/70 sm:px-6"
+                    >
+                      <span
+                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`}
+                        aria-hidden
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-ink">
+                          {complaint.title}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-muted">
+                          {CATEGORY_LABELS[complaint.category] ??
+                            complaint.category}
+                          {' · '}
+                          {complaint.department}
+                          {complaint.area_label
+                            ? ` · ${complaint.area_label}`
+                            : ''}
+                          {' · '}
+                          {formatDate(complaint.created_at)}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${meta.chip}`}
+                      >
+                        {meta.label}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </motion.section>
+
+          {/* Right rail */}
+          <motion.div variants={riseVariants} className="space-y-6">
+            <section className="relative overflow-hidden rounded-2xl bg-brand p-6 text-white shadow-[0_22px_44px_-22px_rgb(8_126_120/0.8)]">
+              <div className="absolute -bottom-7 -right-5 rotate-[14deg] opacity-[0.16]">
+                <LogoMark size={128} />
+              </div>
+              <div className="relative">
+                <h2 className="text-xl font-extrabold tracking-tight">
+                  See something broken?
+                </h2>
+                <p className="mt-1.5 max-w-[26ch] text-sm leading-relaxed text-white/85">
+                  A photo, a pin on the map, thirty seconds — the
+                  department hears about it and you track it in the open.
+                </p>
+                <Link
+                  to="/report"
+                  className="group mt-5 inline-block rounded-xl bg-white px-5 py-3 text-sm font-bold text-brand-dark shadow-lg transition-all hover:bg-brand-tint active:scale-[0.97]"
+                >
+                  Report a problem
+                  <span className="ml-2 inline-block transition-transform group-hover:translate-x-1">
+                    →
+                  </span>
+                </Link>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-line bg-white p-6 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-base font-extrabold tracking-tight text-ink">
+                  Awaiting your verification
+                </h2>
+                <span className="text-2xl font-extrabold text-brand">
+                  {dataState === 'ready' ? stats.awaiting : '—'}
+                </span>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                When a department marks one of your reports resolved, it
+                waits here for your verdict — confirm the fix, or reopen
+                it if the work isn't real.
+              </p>
+            </section>
+
+            <Link
+              to="/#feed"
+              className="group flex items-center justify-between rounded-2xl border border-line bg-white px-6 py-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] transition-colors hover:border-brand/40"
+            >
+              <div>
+                <p className="text-sm font-extrabold text-ink">
+                  The city feed
+                </p>
+                <p className="mt-0.5 text-xs text-muted">
+                  What Islamabad is reporting right now
+                </p>
+              </div>
+              <span className="font-bold text-brand transition-transform group-hover:translate-x-1">
+                →
+              </span>
+            </Link>
+          </motion.div>
+        </div>
+
+        <motion.p
+          variants={riseVariants}
+          className="mt-8 text-center text-xs text-muted"
+        >
+          CivicTrace · Demonstration platform — your real reports and
+          their timelines live here, nobody else's.
+        </motion.p>
+      </motion.main>
+    </div>
+  );
+}

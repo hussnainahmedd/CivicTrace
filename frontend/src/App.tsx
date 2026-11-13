@@ -2,7 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './store/AuthContext';
 import LandingPage from './pages/public/LandingPage';
 import LoginPage from './pages/public/LoginPage';
-import SignedInPage from './pages/citizen/SignedInPage';
+import DashboardPage from './pages/citizen/DashboardPage';
+import ReportPage from './pages/citizen/ReportPage';
 
 /*
   App routes (Week 14 — React Router). The product flow starts at the
@@ -16,7 +17,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/dashboard" element={<SignedInPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/report" element={<ReportPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AuthProvider>
