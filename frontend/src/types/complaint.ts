@@ -77,3 +77,49 @@ export const CATEGORY_LABELS: Record<string, string> = {
   telecom_infrastructure: 'Telecom & public infrastructure',
   other: 'Other',
 };
+
+/** The ten proposed departments (proposal only — not official names). */
+export const DEPARTMENTS: string[] = [
+  'Roads & Infrastructure',
+  'Electrical & Streetlight',
+  'Waste Management',
+  'Water Supply',
+  'Drainage & Sewerage',
+  'Parks & Environment',
+  'Traffic & Road Safety',
+  'Building & Public Property',
+  'Sanitation & Public Facilities',
+  'Telecommunications & Public Infrastructure',
+];
+
+/*
+  Category → department routing, locked by the owner 2026-11-16.
+  Litter and waste management both route to Waste Management;
+  `other` falls back to Roads & Infrastructure, and the citizen
+  can always override the department before submitting.
+*/
+export const CATEGORY_TO_DEPARTMENT: Record<string, string> = {
+  road_damage: 'Roads & Infrastructure',
+  streetlight: 'Electrical & Streetlight',
+  litter: 'Waste Management',
+  waste_management: 'Waste Management',
+  water_supply: 'Water Supply',
+  drainage_sewerage: 'Drainage & Sewerage',
+  parks_environment: 'Parks & Environment',
+  traffic_safety: 'Traffic & Road Safety',
+  building_property: 'Building & Public Property',
+  sanitation: 'Sanitation & Public Facilities',
+  telecom_infrastructure: 'Telecommunications & Public Infrastructure',
+  other: 'Roads & Infrastructure',
+};
+
+/** The public lifecycle, in order — the tracking timeline steps. */
+export const LIFECYCLE_STEPS: ComplaintStatus[] = [
+  'submitted',
+  'ai_analysed',
+  'reviewed',
+  'assigned',
+  'in_progress',
+  'resolved',
+  'verified',
+];

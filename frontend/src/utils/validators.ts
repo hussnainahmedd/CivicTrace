@@ -69,3 +69,24 @@ export function validateOtp(code: string): string | null {
   if (!OTP_REGEX.test(code)) return 'The code is exactly 6 digits.';
   return null;
 }
+
+/*
+  Complaint form rules — these mirror the database checks in
+  migration 002 exactly (title 4–120 chars, description ≤ 2000),
+  so a form that passes here cannot fail at the table.
+*/
+export function validateComplaintTitle(title: string): string | null {
+  const trimmed = title.trim();
+  if (!trimmed) return 'Give the problem a short title.';
+  if (trimmed.length < 4) return 'Title needs at least 4 characters.';
+  if (trimmed.length > 120) return 'Title can be at most 120 characters.';
+  return null;
+}
+
+export function validateComplaintDescription(
+  description: string,
+): string | null {
+  if (description.length > 2000)
+    return 'Description can be at most 2000 characters.';
+  return null;
+}

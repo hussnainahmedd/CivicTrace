@@ -264,35 +264,37 @@ export default function DashboardPage() {
                 {complaints.map((complaint) => {
                   const meta = STATUS_META[complaint.status];
                   return (
-                    <li
-                      key={complaint.id}
-                      className="flex items-center gap-3.5 px-5 py-4 transition-colors hover:bg-paper/70 sm:px-6"
-                    >
-                      <span
-                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`}
-                        aria-hidden
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-ink">
-                          {complaint.title}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-muted">
-                          {CATEGORY_LABELS[complaint.category] ??
-                            complaint.category}
-                          {' · '}
-                          {complaint.department}
-                          {complaint.area_label
-                            ? ` · ${complaint.area_label}`
-                            : ''}
-                          {' · '}
-                          {formatDate(complaint.created_at)}
-                        </p>
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${meta.chip}`}
+                    <li key={complaint.id}>
+                      <Link
+                        to={`/complaints/${complaint.id}`}
+                        className="flex items-center gap-3.5 px-5 py-4 transition-colors hover:bg-paper/70 sm:px-6"
                       >
-                        {meta.label}
-                      </span>
+                        <span
+                          className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`}
+                          aria-hidden
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-ink">
+                            {complaint.title}
+                          </p>
+                          <p className="mt-0.5 truncate text-xs text-muted">
+                            {CATEGORY_LABELS[complaint.category] ??
+                              complaint.category}
+                            {' · '}
+                            {complaint.department}
+                            {complaint.area_label
+                              ? ` · ${complaint.area_label}`
+                              : ''}
+                            {' · '}
+                            {formatDate(complaint.created_at)}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${meta.chip}`}
+                        >
+                          {meta.label}
+                        </span>
+                      </Link>
                     </li>
                   );
                 })}

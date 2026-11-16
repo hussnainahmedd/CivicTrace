@@ -20,7 +20,12 @@ function userDotElement(): HTMLDivElement {
 
 export function locateUserOnMap(
   map: maplibregl.Map,
-  options: { zoom?: number; onLocated?: () => void } = {},
+  options: {
+    zoom?: number;
+    onLocated?: () => void;
+    /** Also receives the coordinates, for callers that need them. */
+    onLocatedCoords?: (lngLat: [number, number]) => void;
+  } = {},
 ): void {
   if (!('geolocation' in navigator)) return;
 
@@ -31,6 +36,7 @@ export function locateUserOnMap(
         position.coords.latitude,
       ];
       options.onLocated?.();
+      options.onLocatedCoords?.(lngLat);
       new maplibregl.Marker({ element: userDotElement() })
         .setLngLat(lngLat)
         .setPopup(
