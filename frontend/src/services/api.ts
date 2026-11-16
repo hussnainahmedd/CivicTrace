@@ -19,6 +19,8 @@ export interface MyProfile {
   phone: string | null;
   full_name: string | null;
   role: 'citizen' | 'officer' | 'admin';
+  /** The department an officer serves (migration 004); null otherwise. */
+  department: string | null;
 }
 
 /** GET /api/auth/me on the NestJS backend — returns the caller's
@@ -37,4 +39,42 @@ export async function fetchMyProfile(
   } catch {
     return null;
   }
+}
+
+/* ---------- Officer API (department queue, Day 1 build) ---------- */
+
+import type { Complaint } from '../types/complaint';
+
+export type OfficerFetch<T> =
+  | { ok: true; data: T }
+  | { ok: false; reason: 'forbidden' | 'not_found' | 'unavailable' };
+
+async function officerFetch<T>(
+  accessToken: string,
+  path: string,
+): Promise<OfficerFetch<T>> {
+  try {
+    const response = await fetch(`${apiBaseUrl}${path}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (response.status === 403) return { ok: false, reason: 'forbidden' };
+    if (response.status === 404) return { ok: false, reason: 'not_found' };
+    if (!response.ok) return { ok: false, reason: 'unavailable' };
+    return { ok: true, data: (await response.json()) as T };
+  } catch {
+    return { ok: false, reason: 'unavailable' };
+  }
+}
+
+export interface OfficerQueueData {
+  department: string | null;
+  complaints: Complaint[];
+}
+
+/** GET /api/officer/queue — the caller's department queue. The
+    backend proves the officer role; RLS scopes the rows. */
+export function fetchOfficerQueue(
+  accessToken: string,
+): Promise<OfficerFetch<OfficerQueueData>> {
+  return officerFetch<OfficerQueueData>(accessToken, '/api/officer/queue');
 }
