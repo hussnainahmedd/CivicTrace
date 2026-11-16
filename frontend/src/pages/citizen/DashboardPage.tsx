@@ -65,12 +65,18 @@ export default function DashboardPage() {
     if (!accessToken) return;
     let cancelled = false;
     void fetchMyProfile(accessToken).then((profile) => {
-      if (!cancelled && profile?.role) setRole(profile.role);
+      if (cancelled || !profile?.role) return;
+      setRole(profile.role);
+      // Officers work from their department queue, not the citizen
+      // dashboard — send them straight there after sign-in.
+      if (profile.role === 'officer') {
+        navigate('/officer', { replace: true });
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [accessToken]);
+  }, [accessToken, navigate]);
 
   useEffect(() => {
     if (!user) return;
