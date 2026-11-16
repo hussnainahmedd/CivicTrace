@@ -3,10 +3,12 @@
   using REST APIs). The frontend sends the Supabase access token to the
   NestJS backend, whose guard verifies it before returning data.
 
-  Routing: the API always lives under /api on the same origin —
-  locally that is http://localhost:3000 (set VITE_API_BASE_URL), and on
-  Vercel the project routes /api/* to the backend service, so the
-  variable is left unset there and calls stay same-origin.
+  Routing: the API always lives under /api. Locally that is
+  http://localhost:3000; in production the backend runs on Render
+  as its own service (since 2026-11-16), so VITE_API_BASE_URL
+  carries its origin (e.g. https://civictrace-backend.onrender.com)
+  and calls are cross-origin — the backend's CORS allowlist
+  includes this frontend's Vercel origin.
 */
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';

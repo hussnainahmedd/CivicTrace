@@ -25,7 +25,7 @@ npm run start:dev      # http://localhost:3000
 | `GET /api/health` | Public | Liveness check |
 | `GET /api/auth/me` | Signed-in users only — `SupabaseAuthGuard` verifies the Bearer JWT | The caller's identity + profile, including their role (citizen / officer / admin) |
 
-Boot-tested 2026-11-12 (under the `/api` prefix): `/api/health` answers 200; `/api/auth/me` answers 401 without a token and 401 with an invalid token; the un-prefixed paths answer 404. All routes carry the `/api` prefix — on Vercel, the project routes `/api/*` to this service.
+Boot-tested 2026-11-12 (under the `/api` prefix): `/api/health` answers 200; `/api/auth/me` answers 401 without a token and 401 with an invalid token; the un-prefixed paths answer 404. All routes carry the `/api` prefix. Since 2026-11-16 the backend deploys on **Render** as its own Web Service (build `npm install && npm run build`, start `npm run start:prod`, env `SUPABASE_URL` + `SUPABASE_ANON_KEY`); the frontend on Vercel calls it cross-origin via `VITE_API_BASE_URL`, and this server's CORS allowlist (env `CORS_ORIGINS`) names the frontend's origin. (It originally deployed as a Vercel service, but Vercel Services' beta packaging dropped the function's `node_modules` — see the root README's hosting note.)
 
 ## How the folders work
 
