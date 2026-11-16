@@ -9,6 +9,8 @@ export interface Profile {
   phone: string | null;
   full_name: string | null;
   role: 'citizen' | 'officer' | 'admin';
+  /** The department an officer serves (migration 004); null otherwise. */
+  department: string | null;
   created_at: string;
 }
 
@@ -36,7 +38,7 @@ export class AuthService {
 
     const { data, error } = await client
       .from('profiles')
-      .select('id, email, phone, full_name, role, created_at')
+      .select('id, email, phone, full_name, role, department, created_at')
       .eq('id', user.id)
       .maybeSingle();
 
