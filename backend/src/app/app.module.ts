@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from '../modules/auth/auth.module';
+import { OfficersModule } from '../modules/officers/officers.module';
 import { AppController } from './app.controller';
 
 /*
@@ -8,7 +9,7 @@ import { AppController } from './app.controller';
   that wires configuration and every feature module together.
 */
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), AuthModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), AuthModule, OfficersModule],
   controllers: [AppController],
 })
 export class AppModule {}
