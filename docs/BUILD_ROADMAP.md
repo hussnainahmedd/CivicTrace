@@ -27,12 +27,55 @@ build days below leave a wide buffer for fixes, polish and demo prep.
   `GET /api/officer/queue` · `/officer` queue page with bucket filters ·
   officers are routed to their queue after sign-in.
   _Waiting on: owner runs migration 004 tonight, then live verification._
-- [ ] **Day 2 — 2026-11-17 · AI suggestion card (report form, Phase B)**
+- [x] **Day 2 — 2026-11-17 · AI suggestion card (report form, Phase B)**
   A small Python AI service (the YOLO models are Python) beside the
   NestJS backend on Render; the report form sends the photo, the service
   answers with detected classes + a suggested category/department, and
   the complaint advances Submitted → AI Analysed. Owner creates the
   second Render service from the click-list in that day's report.
+  _Built 2026-11-17:_ `ai/service/` (FastAPI + onnxruntime, no torch;
+  `POST /analyze`, `GET /health`, optional `AI_SERVICE_TOKEN`) running
+  the committed ONNX exports (`ai/models/{road-damage,litter}/best.onnx`,
+  ~10.7 MB each); backend `POST /api/ai/analyze/:id` + `GET /api/ai/status`
+  (guard 401, RLS-owns-complaint, signed-URL photo fetch, suggestion =
+  strongest detection ≥ 35% confidence, idempotent on stored result);
+  migration 005 (`ai_analysis` jsonb on complaints, no policy change);
+  the AI suggestion card on the tracking page (analysing / detections /
+  suggestion + "Use this suggestion" / honest nothing-detected, no-photo
+  and service-unreachable states). The card lives on the tracking page,
+  not the report form — the photo is only stored after filing. The stale
+  "never committed to git" line in `ai/models/README.md` is fixed.
+  _Waiting on: owner creates the Render AI service + sets AI_SERVICE_URL
+  (and the shared AI_SERVICE_TOKEN) on both Render services, and runs
+  migration 005 tonight — then live verification._
+  _Prep note (research, 2026-11-16 — verified, not built):_ both
+  `best.pt` weights ARE in the repo at head `4b6489fe`
+  (`ai/models/road-damage/best.pt` + `ai/models/litter/best.pt`,
+  ~5.5 MB each, YOLO11n) — checked via the GitHub tree API, so the
+  Render service can copy them at build time. Runtime warning: Render free tier is
+  512 MB RAM and full torch + ultralytics is heavy enough to risk
+  OOM / very slow cold starts — prefer exporting both models to ONNX
+  once (`yolo export model=best.pt format=onnx imgsz=640`) and running
+  the service on `onnxruntime` only (small, fast, no torch at runtime).
+  Export DONE 2026-11-16 (research prep, not a Day 2 commit): both
+  models exported to ONNX with ultralytics 8.4.215
+  (`format=onnx imgsz=640`, static input) and verified with
+  onnxruntime 1.30.0 on a dummy 640x640 input — road output
+  (1, 8, 8400) in ~0.30 s, litter output (1, 10, 8400) in ~0.23 s,
+  both finite. The `.onnx` files (~10.7 MB each) are staged in the
+  mirror at `ai/models/{road-damage,litter}/best.onnx` for Day 2 to
+  commit (backup + notes in `~/workspace/tmp-onnx-export/`). The
+  service therefore needs only `onnxruntime` + FastAPI + Pillow +
+  numpy at runtime — no torch on Render. (Install note: the PyTorch
+  CPU index 403s from this VM; the export used a PyPI torch install
+  in a throwaway venv, since deleted.) No new migration is
+  needed for the status step: migration 004's trigger already logs
+  any status change, so the backend just PATCHes the complaint to
+  `ai_analysed` (confirm the exact enum value in migration 002).
+  The photo lives in the private `complaint-photos` bucket — the AI
+  service must fetch it via a signed URL from the backend, never a
+  public bucket. If nothing is detected, the card must say so honestly
+  instead of guessing a category.
 - [ ] **Day 3 — 2026-11-18 · Officer complaint view + status actions**
   `/officer/complaints/:id` — the read-only detail (photo, pin, recorded
   status history) plus the action panel: mark Reviewed / Assigned /
