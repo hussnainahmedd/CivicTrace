@@ -6,6 +6,8 @@
   In Progress → Resolved → Verified.
 */
 
+import type { AiAnalysis } from './aiAnalysis';
+
 export type ComplaintStatus =
   | 'submitted'
   | 'ai_analysed'
@@ -31,6 +33,8 @@ export interface Complaint {
   longitude: number | null;
   area_label: string | null;
   photo_url: string | null;
+  /** The AI suggestion card's stored result (migration 005); null until analysed. */
+  ai_analysis: AiAnalysis | null;
   created_at: string;
   updated_at: string;
 }

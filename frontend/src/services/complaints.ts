@@ -84,6 +84,28 @@ export interface GetComplaintResult {
   unavailable: boolean;
 }
 
+/**
+ * Apply the AI suggestion: change the complaint's category and
+ * department to the suggested ones. RLS allows a citizen to update
+ * their own rows; the category/department check constraints in
+ * migration 002 still apply, so only real values ever land.
+ */
+export async function updateComplaintCategory(
+  complaintId: string,
+  category: string,
+  department: string,
+): Promise<{ ok: boolean; error: string | null }> {
+  if (!supabase) return { ok: false, error: 'Reporting is not connected yet.' };
+
+  const { error } = await supabase
+    .from('complaints')
+    .update({ category, department })
+    .eq('id', complaintId);
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, error: null };
+}
+
 /** Read one of the citizen's own complaints by id (RLS hides everyone else's). */
 export async function getComplaint(id: string): Promise<GetComplaintResult> {
   if (!supabase) return { complaint: null, unavailable: false };
