@@ -10,6 +10,7 @@ import {
   type Complaint,
   type ComplaintStatus,
 } from '../../types/complaint';
+import AiSuggestionCard from '../../components/complaints/AiSuggestionCard';
 import Brand from '../../components/common/Brand';
 import LogoMark from '../../components/common/Logo';
 
@@ -71,7 +72,7 @@ const OFF_PATH_NOTES: Partial<Record<ComplaintStatus, string>> = {
 };
 
 export default function ComplaintDetailPage() {
-  const { user, loading, signOut } = useAuth();
+  const { user, accessToken, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'unavailable'>(
@@ -249,6 +250,20 @@ export default function ComplaintDetailPage() {
                 build; when it lands, it happens right here.
               </motion.p>
             )}
+
+            {/* AI suggestion card (Day 2): analyses the photo once
+                while the complaint is Submitted, then shows the
+                stored result — or says honestly why there is none.
+                Keyed by complaint id so each report gets a fresh
+                one-run analysis. */}
+            <motion.div variants={riseVariants} className="mt-6">
+              <AiSuggestionCard
+                key={complaint.id}
+                complaint={complaint}
+                accessToken={accessToken}
+                onComplaintUpdated={setComplaint}
+              />
+            </motion.div>
 
             <div className="mt-6 grid items-start gap-6 md:grid-cols-[1fr_1.2fr]">
               {/* Timeline */}

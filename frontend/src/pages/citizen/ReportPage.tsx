@@ -24,11 +24,10 @@ import PinPickerMap, { type Pin } from '../../components/map/PinPickerMap';
   photo, what happened, where (a pin on the real Islamabad map),
   category with its department shown openly, then review + submit.
   Submit writes one row to public.complaints with status
-  `submitted` and lands on the new complaint's tracking page.
-  The AI suggestion card is deliberately NOT here — it is Phase B,
-  after the deployed /api is fixed; nothing on this page pretends
-  an AI has read the photo. Validation mirrors migration 002
-  exactly, in real time, with regex-era form discipline.
+  `submitted` and lands on the new complaint's tracking page,
+  where the AI suggestion card (Phase B, built 2026-11-17) reads
+  the photo and suggests a category. Validation mirrors migration
+  002 exactly, in real time, with regex-era form discipline.
 */
 
 const riseVariants: Variants = {
