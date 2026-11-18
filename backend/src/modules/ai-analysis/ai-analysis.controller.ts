@@ -1,4 +1,11 @@
-import { Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import {
   SupabaseAuthGuard,
@@ -32,7 +39,7 @@ export class AiAnalysisController {
   @Post('analyze/:id')
   async analyze(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ): Promise<AnalyzeResult> {
     return this.aiAnalysisService.analyzeComplaint(user, id);
   }
