@@ -21,5 +21,22 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(supabaseUrl as string, supabaseAnonKey as string)
+  ? createClient(supabaseUrl as string, supabaseAnonKey as string, {
+      auth: {
+        /*
+          Session rule (owner, 2026-11-18): the sign-in lives in
+          sessionStorage, so it lasts for the tab only — close the
+          tab (or the browser) and you are signed out, like a
+          session cookie. supabase-js would otherwise persist the
+          session in localStorage and keep the citizen signed in
+          across visits, which the owner explicitly does not want.
+          The OAuth redirect still completes because the flow stays
+          inside the same tab.
+        */
+        storage: window.sessionStorage,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
+    })
   : null;

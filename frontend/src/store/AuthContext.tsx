@@ -90,7 +90,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       // Demo mode: restore the labelled demo session, if one exists.
-      const raw = window.localStorage.getItem(DEMO_SESSION_KEY);
+      // Session storage, same rule as the real session: tab only.
+      const raw = window.sessionStorage.getItem(DEMO_SESSION_KEY);
       if (!cancelled) {
         setUser(raw ? (JSON.parse(raw) as AuthUser) : null);
         setLoading(false);
@@ -107,12 +108,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const startDemoSession = useCallback((label: string, method: string) => {
     const demoUser: AuthUser = { id: 'demo-user', label, method };
-    window.localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(demoUser));
+    window.sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(demoUser));
     setUser(demoUser);
   }, []);
 
   const signOut = useCallback(async () => {
-    window.localStorage.removeItem(DEMO_SESSION_KEY);
+    window.sessionStorage.removeItem(DEMO_SESSION_KEY);
     if (isSupabaseConfigured && supabase) {
       await supabase.auth.signOut();
     }
