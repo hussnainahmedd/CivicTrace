@@ -421,6 +421,7 @@ export default function ReportPage() {
               <input
                 type="text"
                 value={areaLabel}
+                maxLength={120}
                 onChange={(e) => {
                   areaEditedRef.current = true;
                   setAreaLabel(e.target.value);
