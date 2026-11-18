@@ -25,7 +25,8 @@ export function validateEmail(email: string): string | null {
 /** Password rules shown live as a checklist next to the field. */
 export const PASSWORD_RULES = [
   { label: 'At least 8 characters', test: (pw: string) => pw.length >= 8 },
-  { label: 'Contains a letter', test: (pw: string) => /[A-Za-z]/.test(pw) },
+  { label: 'Contains a lowercase letter', test: (pw: string) => /[a-z]/.test(pw) },
+  { label: 'Contains an uppercase letter', test: (pw: string) => /[A-Z]/.test(pw) },
   { label: 'Contains a number', test: (pw: string) => /\d/.test(pw) },
 ] as const;
 
