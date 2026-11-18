@@ -54,12 +54,13 @@ export default function EmailAuthForm() {
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordInfo, setPasswordInfo] = useState<string | null>(null);
-  const passwordErrorLive =
-    passwordTouched && action === 'signin'
-      ? password
+  const passwordErrorLive = passwordTouched
+    ? action === 'signup'
+      ? validatePassword(password)
+      : password
         ? null
         : 'Password is required.'
-      : null;
+    : null;
 
   // --- OTP flow state ---
   const [otpStep, setOtpStep] = useState<'email' | 'code'>('email');
