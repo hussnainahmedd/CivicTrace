@@ -183,9 +183,15 @@ export default function LoginPage() {
           </motion.div>
 
           <motion.div variants={riseVariants} className="mt-9">
-            <p className="eyebrow text-brand">Citizen access</p>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink">
-              Sign in to CivicTrace
+            <p className="eyebrow flex items-center gap-2.5 text-brand">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
+              Citizen access
+            </p>
+            <h1 className="mt-3 text-[2rem] font-extrabold leading-[1.05] tracking-tight text-ink">
+              Sign in to{' '}
+              <span className="font-display font-medium italic tracking-normal text-brand">
+                CivicTrace
+              </span>
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted">
               Report civic problems with photo evidence, track every update
@@ -210,7 +216,7 @@ export default function LoginPage() {
           {/* ---- Auth card ---- */}
           <motion.div
             variants={riseVariants}
-            className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_24px_50px_-24px_rgb(23_43_58/0.28)] sm:p-6"
+            className="mt-6 rounded-[20px] border border-line bg-white p-5 shadow-[0_24px_50px_-24px_rgb(23_43_58/0.28)] sm:p-6"
           >
             <GoogleButton />
 
@@ -224,7 +230,7 @@ export default function LoginPage() {
 
             {/* Email / phone method toggle */}
             <div
-              className="mb-5 grid grid-cols-2 rounded-lg border border-line bg-paper p-1"
+              className="mb-5 grid grid-cols-2 rounded-full border border-line bg-paper p-1"
               role="tablist"
               aria-label="Sign-in method"
             >
@@ -239,7 +245,7 @@ export default function LoginPage() {
                   role="tab"
                   aria-selected={method === tab.key}
                   onClick={() => setMethod(tab.key)}
-                  className={`relative rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`relative rounded-full px-3 py-2 text-sm font-medium transition-colors ${
                     method === tab.key
                       ? 'text-white'
                       : 'text-muted hover:text-ink'
@@ -248,7 +254,7 @@ export default function LoginPage() {
                   {method === tab.key && (
                     <motion.span
                       layoutId="method-pill"
-                      className="absolute inset-0 rounded-md bg-navy"
+                      className="absolute inset-0 rounded-full bg-brand"
                       transition={{
                         type: 'spring',
                         stiffness: 420,
@@ -300,10 +306,13 @@ export default function LoginPage() {
       {/* ---- 3D map panel (desktop) ---- */}
       <div className="relative hidden lg:block">
         <MapPanel />
-        <div className="pointer-events-none absolute left-6 top-6 max-w-sm rounded-xl bg-ink/85 p-5 text-white backdrop-blur-sm">
+        <div className="pointer-events-none absolute left-6 top-6 max-w-sm rounded-2xl bg-ink/85 p-5 text-white backdrop-blur-sm">
           <p className="eyebrow text-white/70">The platform</p>
           <p className="mt-2 text-xl font-bold leading-snug">
-            Make Islamabad better, together.
+            Make Islamabad better,{' '}
+            <span className="font-display font-medium italic tracking-normal text-[#5ec4bb]">
+              together.
+            </span>
           </p>
           <ol className="mt-3 space-y-1.5 text-sm text-white/85">
             <li>

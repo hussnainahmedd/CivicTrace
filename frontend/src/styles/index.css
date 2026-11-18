@@ -191,3 +191,72 @@ html {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- Landing v4 (Lumen port, 2026-11-18) ---- */
+
+/* Teal selection, Lumen-style */
+::selection {
+  background: rgb(8 126 120 / 0.22);
+}
+
+/* Cursor spotlight for bento cells: the component sets --x/--y on
+   pointer move; the glow follows. */
+.spot-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    520px circle at var(--x, 50%) var(--y, 50%),
+    rgb(8 126 120 / 0.08),
+    transparent 45%
+  );
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.spot-cell:hover::before {
+  opacity: 1;
+}
+
+/* Hero scroll cue: a dash of teal travelling down a hairline. */
+@keyframes ct-cue-fall {
+  0% {
+    top: -40%;
+  }
+  100% {
+    top: 110%;
+  }
+}
+.ct-cue-line {
+  position: relative;
+  width: 1px;
+  height: 46px;
+  overflow: hidden;
+  background: rgb(23 43 58 / 0.18);
+}
+.ct-cue-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -40%;
+  width: 1px;
+  height: 40%;
+  background: var(--color-brand);
+  animation: ct-cue-fall 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+/* The hero map's zoom control sits below the floating pill nav
+   (and below the "Live map" pill on wider screens). On small
+   screens it is hidden — the hero map stays pinch-zoomable and
+   the control would only collide with the launch pill. */
+.hero-map .maplibregl-ctrl-top-right {
+  display: none;
+}
+@media (min-width: 640px) {
+  .hero-map .maplibregl-ctrl-top-right {
+    display: block;
+    top: 140px;
+    right: 10px;
+  }
+}

@@ -1,25 +1,42 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import { Link } from 'react-router-dom';
 import {
   AnimatePresence,
+  animate,
   motion,
+  useInView,
+  useMotionValueEvent,
   useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+  type MotionValue,
   type Variants,
 } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
 import Brand from '../../components/common/Brand';
 import HeroMap from '../../components/map/HeroMap';
+import MiniMapCard from '../../components/map/MiniMapCard';
 
 /*
-  Landing page v3 — owner's verdict on v1/v2 (2026-11-13): "looking
-  like made by AI". So v3 breaks the template formula structurally:
-  the hero IS the live map (full-bleed, UI floating on it), display
-  type mixes a heavy grotesque with Fraunces serif italics, a rotated
-  ink ticker cuts across the page, steps and departments are
-  editorial index rows instead of card grids, and a film-grain
-  overlay gives flat colour fields a print texture. Same tokens,
-  same honest-data rules: no invented statistics or testimonials;
-  the feed and the tilted report card are labelled simulated.
+  Landing page v4 — the Lumen port (owner-confirmed 2026-11-18).
+  Lumen (by Vantle, MIT) supplied the design language: a floating
+  pill nav, a telemetry strip in the hero, a scroll-fill statement,
+  a pinned three-stage story, a spotlight bento with live mini-UIs,
+  a console mockup that tilts flat as you scroll, rolling counters
+  over a giant backdrop word, an FAQ accordion and a giant footer
+  wordmark. Everything is re-skinned to CivicTrace's light identity
+  (paper, ink, teal, Fraunces italics) and re-implemented in React +
+  Framer Motion — Lumen's Three.js hero is replaced by what v3
+  established as ours: the live Islamabad map, full-bleed.
+  Honest-data rules unchanged: no invented statistics, partners or
+  testimonials; simulated content is labelled simulated.
 */
 
 const riseVariants: Variants = {
@@ -73,64 +90,130 @@ function LineReveal({ children, delay = 0 }: { children: ReactNode; delay?: numb
   );
 }
 
-/* ------------------------------- Header ------------------------------- */
+function Serif({ children }: { children: ReactNode }) {
+  return (
+    <span className="font-display font-medium italic tracking-normal text-brand">
+      {children}
+    </span>
+  );
+}
+
+function EditorialHead({
+  eyebrow,
+  children,
+  dark = false,
+}: {
+  eyebrow: string;
+  children: ReactNode;
+  dark?: boolean;
+}) {
+  return (
+    <Reveal>
+      <p className="eyebrow flex items-center gap-2.5 text-brand">
+        <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
+        {eyebrow}
+      </p>
+      <h2
+        className={`mt-3 text-balance text-4xl font-extrabold leading-[1.04] tracking-tight sm:text-5xl ${
+          dark ? 'text-white' : 'text-ink'
+        }`}
+      >
+        {children}
+      </h2>
+    </Reveal>
+  );
+}
+
+/* --------------------- Header (Lumen floating pill) --------------------- */
+
+const NAV_LINKS = [
+  { href: '#how', label: 'How it works' },
+  { href: '#platform', label: 'Platform' },
+  { href: '#console', label: 'Console' },
+  { href: '#departments', label: 'Departments' },
+  { href: '#ai', label: 'The AI' },
+  { href: '#faq', label: 'FAQ' },
+] as const;
 
 function SiteHeader() {
   const { user, loading } = useAuth();
   const signedIn = !loading && !!user;
+  const { scrollY } = useScroll();
+  const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useMotionValueEvent(scrollY, 'change', (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setHidden(y > prev && y > 560);
+    setScrolled(y > 40);
+  });
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/85 backdrop-blur-md">
-      <div className="mx-auto flex h-[72px] w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-        <Link to="/" aria-label="CivicTrace home">
-          <Brand />
-        </Link>
-
-        <nav
-          className="hidden items-center gap-7 text-sm font-medium text-muted lg:flex"
-          aria-label="Sections"
+    <motion.header
+      className="fixed inset-x-0 top-3 z-50 sm:top-4"
+      initial={{ y: -70, opacity: 0 }}
+      animate={{ y: hidden ? '-170%' : 0, opacity: 1 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+    >
+      <div className="mx-auto w-full max-w-6xl px-3 sm:px-5">
+        <div
+          className={`flex items-center justify-between gap-3 rounded-2xl border py-2.5 pl-4 pr-2.5 backdrop-blur-xl transition-colors duration-300 ${
+            scrolled
+              ? 'border-line bg-paper/85 shadow-[0_18px_36px_-20px_rgb(23_43_58/0.35)]'
+              : 'border-ink/10 bg-paper/70'
+          }`}
         >
-          <a className="transition-colors hover:text-ink" href="#feed">
-            Live feed
-          </a>
-          <a className="transition-colors hover:text-ink" href="#how">
-            How it works
-          </a>
-          <a className="transition-colors hover:text-ink" href="#departments">
-            Departments
-          </a>
-          <a className="transition-colors hover:text-ink" href="#ai">
-            The AI
-          </a>
-        </nav>
+          <Link
+            to="/"
+            aria-label="CivicTrace home"
+            className="shrink-0 [&_.eyebrow]:hidden min-[420px]:[&_.eyebrow]:block"
+          >
+            <Brand />
+          </Link>
 
-        <div className="flex items-center gap-2.5">
-          {signedIn ? (
-            <Link
-              to="/dashboard"
-              className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(8_126_120/0.7)] transition-all hover:bg-brand-dark active:scale-[0.97]"
-            >
-              Open dashboard
-            </Link>
-          ) : (
-            <>
-              <Link
-                to="/login"
-                className="rounded-lg px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-brand-tint"
+          <nav
+            className="hidden items-center gap-1 text-sm font-medium text-muted lg:flex"
+            aria-label="Sections"
+          >
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.href}
+                className="rounded-lg px-3 py-2 transition-colors hover:bg-brand-tint hover:text-ink"
+                href={link.href}
               >
-                Log in
-              </Link>
+                {link.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {signedIn ? (
               <Link
-                to="/login"
-                className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(8_126_120/0.7)] transition-all hover:bg-brand-dark active:scale-[0.97]"
+                to="/dashboard"
+                className="rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(8_126_120/0.7)] transition-all hover:bg-brand-dark active:scale-[0.97]"
               >
-                Sign up
+                Open dashboard
               </Link>
-            </>
-          )}
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="hidden rounded-full px-3.5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-brand-tint sm:block"
+                >
+                  Log in
+                </Link>
+                <Link
+                  to="/login"
+                  className="rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(8_126_120/0.7)] transition-all hover:bg-brand-dark active:scale-[0.97]"
+                >
+                  Sign up
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </div>
-    </header>
+    </motion.header>
   );
 }
 
@@ -144,7 +227,7 @@ function TiltedReportCard() {
       initial={{ opacity: 0, y: 46, rotate: -7 }}
       animate={{ opacity: 1, y: 0, rotate: -3 }}
       transition={{ type: 'spring', stiffness: 120, damping: 17, delay: 1.0 }}
-      className="absolute bottom-24 right-8 z-10 hidden w-[302px] lg:block xl:right-16"
+      className="absolute bottom-48 right-8 z-10 hidden w-[302px] lg:block xl:right-16"
     >
       <motion.div
         animate={reduceMotion ? undefined : { y: [0, -8, 0] }}
@@ -183,15 +266,52 @@ function TiltedReportCard() {
   );
 }
 
+const TELEMETRY = [
+  { label: 'Live map', value: 'Islamabad', live: true },
+  { label: 'Departments', value: '10 · one queue' },
+  { label: 'AI models', value: '2 · trained for this' },
+  { label: 'Public timeline', value: '7 steps' },
+] as const;
+
+function TelemetryStrip() {
+  return (
+    <motion.div
+      variants={riseVariants}
+      className="grid grid-cols-2 overflow-hidden rounded-[20px] border border-ink/10 bg-white/75 shadow-[0_24px_44px_-24px_rgb(23_43_58/0.4)] backdrop-blur-md lg:grid-cols-4"
+    >
+      {TELEMETRY.map((cell, i) => (
+        <div
+          key={cell.label}
+          className={`px-5 py-4 ${i > 0 ? 'border-line max-lg:odd:border-l lg:border-l' : ''} ${
+            i >= 2 ? 'max-lg:border-t max-lg:border-line' : ''
+          }`}
+        >
+          <p className="flex items-center gap-2 text-xs font-medium text-muted">
+            {'live' in cell && cell.live && (
+              <span className="relative flex h-[7px] w-[7px]">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-70" />
+                <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-brand" />
+              </span>
+            )}
+            {cell.label}
+          </p>
+          <p className="mt-1 text-xl font-bold tracking-tight text-ink">
+            {cell.value}
+          </p>
+        </div>
+      ))}
+    </motion.div>
+  );
+}
+
 function Hero() {
   const { user, loading } = useAuth();
   const signedIn = !loading && !!user;
-  const reduceMotion = useReducedMotion();
 
   return (
-    <section className="relative h-[calc(100svh-72px)] min-h-[600px] overflow-hidden">
+    <section className="relative flex min-h-svh flex-col overflow-hidden">
       {/* The map is the hero — full bleed, no card */}
-      <div className="absolute inset-0">
+      <div className="hero-map absolute inset-0">
         <HeroMap />
       </div>
       {/* Paper scrim so the type sits on a softened edge of the map */}
@@ -204,7 +324,7 @@ function Hero() {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-[linear-gradient(to_top,#f6f8f6,transparent)]"
       />
 
-      <div className="pointer-events-none absolute right-5 top-5 z-10 flex items-center gap-2 rounded-full bg-ink/85 py-1.5 pl-2.5 pr-3 text-white backdrop-blur-sm">
+      <div className="pointer-events-none absolute right-5 top-24 z-10 hidden items-center gap-2 rounded-full bg-ink/85 py-1.5 pl-2.5 pr-3 text-white backdrop-blur-sm sm:flex">
         <span className="relative flex h-2 w-2">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
@@ -214,15 +334,21 @@ function Hero() {
 
       <TiltedReportCard />
 
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col justify-center px-5 sm:px-8">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pb-8 pt-32 sm:px-8 sm:pt-36">
         <motion.div variants={staggerVariants} initial="hidden" animate="show" className="max-w-2xl">
-          <motion.p
-            variants={riseVariants}
-            className="w-fit rounded-full border border-ink/10 bg-white/70 px-3 py-1.5 backdrop-blur-sm"
-          >
-            <span className="eyebrow text-brand">Islamabad · Civic Intelligence</span>
-          </motion.p>
-          <h1 className="mt-5 font-extrabold leading-[0.99] tracking-tight text-ink text-[3.35rem] sm:text-7xl lg:text-[5.3rem]">
+          <motion.div variants={riseVariants}>
+            <a
+              href="#ai"
+              className="group inline-flex w-fit items-center gap-2.5 rounded-full border border-ink/10 bg-white/70 py-1.5 pl-1.5 pr-3.5 text-[13px] font-medium text-ink/80 backdrop-blur-sm transition-colors hover:border-brand/40"
+            >
+              <span className="rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white">
+                LIVE
+              </span>
+              AI analysis is connected — file a report and watch it work
+              <span className="text-brand transition-transform group-hover:translate-x-0.5">→</span>
+            </a>
+          </motion.div>
+          <h1 className="mt-6 font-extrabold leading-[0.99] tracking-tight text-ink text-[3.35rem] sm:text-7xl lg:text-[5.3rem]">
             <LineReveal delay={0.25}>Make Islamabad</LineReveal>
             <LineReveal delay={0.37}>
               better,{' '}
@@ -243,14 +369,14 @@ function Hero() {
             {signedIn ? (
               <Link
                 to="/dashboard"
-                className="rounded-xl bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgb(23_43_58/0.7)] transition-all hover:bg-navy active:scale-[0.97]"
+                className="rounded-full bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgb(23_43_58/0.7)] transition-all hover:bg-navy active:scale-[0.97]"
               >
                 Go to your dashboard
               </Link>
             ) : (
               <Link
                 to="/login"
-                className="group rounded-xl bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgb(23_43_58/0.7)] transition-all hover:bg-navy active:scale-[0.97]"
+                className="group rounded-full bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgb(23_43_58/0.7)] transition-all hover:bg-navy active:scale-[0.97]"
               >
                 Report a problem
                 <span className="ml-2 inline-block transition-transform group-hover:translate-x-1">→</span>
@@ -258,39 +384,26 @@ function Hero() {
             )}
             <a
               href="#how"
-              className="rounded-xl border border-ink/15 bg-white/70 px-6 py-3.5 text-base font-semibold text-ink backdrop-blur-sm transition-all hover:bg-white active:scale-[0.97]"
+              className="rounded-full border border-ink/15 bg-white/70 px-6 py-3.5 text-base font-semibold text-ink backdrop-blur-sm transition-all hover:bg-white active:scale-[0.97]"
             >
               How it works
             </a>
           </motion.div>
-          <motion.div variants={riseVariants} className="mt-7 flex flex-wrap gap-2">
-            {[
-              '2 AI models trained for this project',
-              '10 departments, one queue',
-              '7-step public timeline',
-            ].map((fact) => (
-              <span
-                key={fact}
-                className="rounded-full border border-ink/10 bg-white/65 px-3 py-1.5 text-xs font-semibold text-ink/70 backdrop-blur-sm"
-              >
-                {fact}
-              </span>
-            ))}
-          </motion.div>
         </motion.div>
 
-        <motion.a
-          href="#feed"
-          aria-label="Scroll to the live feed"
-          className="absolute bottom-6 left-5 flex items-center gap-2 text-ink/60 sm:left-8"
-          animate={reduceMotion ? undefined : { y: [0, 5, 0] }}
-          transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          <span className="eyebrow">Scroll</span>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </motion.a>
+        <div className="mt-auto pt-14">
+          <motion.div variants={staggerVariants} initial="hidden" animate="show">
+            <TelemetryStrip />
+          </motion.div>
+        </div>
+      </div>
+
+      <div
+        aria-hidden
+        className="absolute bottom-8 right-6 z-10 hidden items-center gap-3 text-ink/50 xl:flex"
+      >
+        <span className="eyebrow">Scroll</span>
+        <span className="ct-cue-line" />
       </div>
     </section>
   );
@@ -339,39 +452,74 @@ function TickerBand() {
   );
 }
 
-/* ------------------------------ Section head ------------------------------ */
+/* --------------------- Statement (scroll-fill text) --------------------- */
 
-function EditorialHead({
-  eyebrow,
+const STATEMENT_WORDS: { t: string; em?: boolean }[] =
+  'A complaint nobody can see is a complaint that goes nowhere. So every report on CivicTrace is public — filed in the open, tracked in the open, verified by the citizen who filed it.'
+    .split(' ')
+    .map((t) => ({
+      t,
+      em: ['public', 'open,', 'verified'].includes(t),
+    }));
+
+function FillWord({
+  progress,
+  range,
   children,
-  dark = false,
+  em,
 }: {
-  eyebrow: string;
+  progress: MotionValue<number>;
+  range: [number, number];
   children: ReactNode;
-  dark?: boolean;
+  em?: boolean;
 }) {
+  const opacity = useTransform(progress, range, [0.12, 1]);
   return (
-    <Reveal>
-      <p className="eyebrow flex items-center gap-2.5 text-brand">
-        <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
-        {eyebrow}
-      </p>
-      <h2
-        className={`mt-3 text-balance text-4xl font-extrabold leading-[1.04] tracking-tight sm:text-5xl ${
-          dark ? 'text-white' : 'text-ink'
-        }`}
-      >
-        {children}
-      </h2>
-    </Reveal>
+    <motion.span
+      style={{ opacity }}
+      className={em ? 'font-display font-medium italic tracking-normal text-brand' : undefined}
+    >
+      {children}{' '}
+    </motion.span>
   );
 }
 
-function Serif({ children }: { children: ReactNode }) {
+function Statement() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start 0.85', 'end 0.5'],
+  });
+  const n = STATEMENT_WORDS.length;
+
   return (
-    <span className="font-display font-medium italic tracking-normal text-brand">
-      {children}
-    </span>
+    <section className="mx-auto w-full max-w-6xl px-5 py-32 sm:px-8 sm:py-40">
+      <Reveal>
+        <p className="eyebrow flex items-center gap-2.5 text-brand">
+          <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
+          Why CivicTrace exists
+        </p>
+      </Reveal>
+      <div ref={ref} className="mt-8 max-w-4xl">
+        <p className="text-[clamp(1.85rem,4.4vw,3.5rem)] font-bold leading-[1.12] tracking-tight text-ink">
+          {reduceMotion
+            ? STATEMENT_WORDS.map((w, i) => (
+                <span
+                  key={i}
+                  className={w.em ? 'font-display font-medium italic tracking-normal text-brand' : undefined}
+                >
+                  {w.t}{' '}
+                </span>
+              ))
+            : STATEMENT_WORDS.map((w, i) => (
+                <FillWord key={i} progress={scrollYProgress} range={[i / n, (i + 1) / n]} em={w.em}>
+                  {w.t}
+                </FillWord>
+              ))}
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -429,7 +577,7 @@ function LiveFeed() {
   );
 
   return (
-    <section id="feed" className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 pb-24 pt-28 sm:px-8">
+    <section id="feed" className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 pb-24 pt-4 sm:px-8">
       <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
         <div>
           <EditorialHead eyebrow="The living city">
@@ -516,11 +664,11 @@ function LiveFeed() {
   );
 }
 
-/* ------------------------------ How it works ------------------------------ */
+/* --------------------- Story (pinned 3-stage scroll) --------------------- */
 
 function ReportMock() {
   return (
-    <div aria-hidden className="mt-6 max-w-md rounded-xl border border-line bg-paper p-3">
+    <div aria-hidden className="w-full rounded-xl border border-line bg-paper p-3">
       <div className="flex items-center gap-3">
         <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-[linear-gradient(135deg,#3d4a42,#172b3a)]">
           <svg className="absolute inset-0 h-full w-full" viewBox="0 0 64 48" preserveAspectRatio="none">
@@ -554,7 +702,7 @@ function TrackMock() {
     { label: 'In progress', done: false },
   ];
   return (
-    <div aria-hidden className="mt-6 max-w-md rounded-xl border border-line bg-paper p-3.5">
+    <div aria-hidden className="w-full rounded-xl border border-line bg-paper p-3.5">
       <div className="space-y-2.5">
         {steps.map((step, i) => (
           <div key={step.label} className="relative flex items-center gap-2.5">
@@ -585,7 +733,7 @@ function TrackMock() {
 
 function VerifyMock() {
   return (
-    <div aria-hidden className="mt-6 flex max-w-md items-center gap-3 rounded-xl border border-line bg-paper p-3.5">
+    <div aria-hidden className="flex w-full items-center gap-3 rounded-xl border border-line bg-paper p-3.5">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden>
           <path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -601,72 +749,645 @@ function VerifyMock() {
   );
 }
 
-const HOW_STEPS = [
+const STORY_STAGES = [
   {
     n: '01',
-    title: 'Report',
+    title: (
+      <>
+        Report it <Serif>once.</Serif>
+      </>
+    ),
     text: 'Drop a pin on the real map, add a photo and a few words. The AI reads your photo and suggests the category and department before you even submit.',
+    chips: ['Photo evidence', 'Real map pin', 'AI suggestion'],
     mock: <ReportMock />,
   },
   {
     n: '02',
-    title: 'Track',
-    text: 'Your complaint moves through a public timeline — submitted, reviewed, assigned, in progress. Every department update lands on it, in the open, where anyone can check.',
+    title: (
+      <>
+        Track it <Serif>in the open.</Serif>
+      </>
+    ),
+    text: 'Your complaint travels a public seven-step timeline — submitted, analysed, reviewed, assigned, in progress. Every department update lands on it, where anyone can check.',
+    chips: ['Public timeline', 'Department updates', 'No office visits'],
     mock: <TrackMock />,
   },
   {
     n: '03',
-    title: 'Verify',
+    title: (
+      <>
+        Verify it <Serif>yourself.</Serif>
+      </>
+    ),
     text: 'When the department marks it resolved, you get the final say. Confirm the fix — or reopen the complaint if the work is not real. The timeline never forgets.',
+    chips: ['Citizen verification', 'Reopen if not fixed', 'Permanent record'],
     mock: <VerifyMock />,
   },
 ] as const;
 
-function HowItWorks() {
-  return (
-    <section id="how" className="scroll-mt-24 border-y border-line bg-white">
-      <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-24 sm:px-8 lg:grid-cols-[0.85fr_1.3fr] lg:gap-16">
-        <div className="lg:sticky lg:top-28 lg:self-start">
+function StorySection() {
+  const reduceMotion = useReducedMotion();
+  const outerRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const { scrollYProgress } = useScroll({
+    target: outerRef,
+    offset: ['start start', 'end end'],
+  });
+  const railScale = useSpring(scrollYProgress, { stiffness: 120, damping: 26 });
+
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    setActive(v < 0.36 ? 0 : v < 0.7 ? 1 : 2);
+  });
+
+  if (reduceMotion) {
+    return (
+      <section id="how" className="scroll-mt-24 border-y border-line bg-white">
+        <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
           <EditorialHead eyebrow="How it works">
             From a photo to <Serif>proof.</Serif>
           </EditorialHead>
-          <Reveal delay={0.08}>
-            <p className="mt-5 max-w-sm text-base leading-relaxed text-muted">
-              No office visits, no phone queues, no wondering whether
-              anyone saw your complaint. Three steps, all of them public.
+          <div className="mt-12 grid gap-10 lg:grid-cols-3">
+            {STORY_STAGES.map((stage) => (
+              <div key={stage.n}>
+                <p className="text-sm font-bold text-brand">{stage.n}</p>
+                <h3 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
+                  {stage.title}
+                </h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-muted">{stage.text}</p>
+                <div className="mt-5">{stage.mock}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const stage = STORY_STAGES[active];
+
+  return (
+    <section id="how" className="scroll-mt-24 border-y border-line bg-white">
+      <div ref={outerRef} className="relative h-[340vh]">
+        <div className="sticky top-0 flex min-h-screen items-center overflow-hidden py-24">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-2 lg:gap-16">
+            <div>
+              <EditorialHead eyebrow="How it works">
+                From a photo to <Serif>proof.</Serif>
+              </EditorialHead>
+              <div className="relative mt-10 min-h-[300px] sm:min-h-[280px]">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={active}
+                    initial={{ opacity: 0, y: 34, filter: 'blur(6px)' }}
+                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    exit={{ opacity: 0, y: -24, filter: 'blur(6px)' }}
+                    transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
+                  >
+                    <p className="text-sm font-bold tracking-wide text-brand">
+                      {stage.n} / {['Report', 'Track', 'Verify'][active]}
+                    </p>
+                    <h3 className="mt-3 text-4xl font-extrabold leading-[1.02] tracking-tight text-ink sm:text-5xl">
+                      {stage.title}
+                    </h3>
+                    <p className="mt-4 max-w-md text-base leading-relaxed text-muted">
+                      {stage.text}
+                    </p>
+                    <div className="mt-6 flex flex-wrap gap-2">
+                      {stage.chips.map((chip) => (
+                        <span
+                          key={chip}
+                          className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-1.5 text-[13px] font-medium text-ink/75"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+              <div className="mt-4 flex items-center gap-4 text-[13px] font-semibold tabular-nums text-muted" aria-hidden>
+                <span className="text-brand">0{active + 1}</span>
+                <span className="relative h-[2px] w-40 overflow-hidden rounded bg-line">
+                  <motion.span
+                    className="absolute inset-0 origin-left bg-brand"
+                    style={{ scaleX: railScale }}
+                  />
+                </span>
+                <span>03</span>
+              </div>
+            </div>
+
+            <div className="relative">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={active}
+                  initial={{ opacity: 0, y: 40, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -30, scale: 0.98 }}
+                  transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
+                  className="flex min-h-[320px] items-center rounded-[28px] border border-line bg-paper p-6 shadow-[0_34px_64px_-30px_rgb(23_43_58/0.35)] sm:p-8"
+                >
+                  {stage.mock}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* --------------------------- Bento (platform) --------------------------- */
+
+function onSpot(e: ReactPointerEvent<HTMLElement>) {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--x', `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty('--y', `${e.clientY - r.top}px`);
+}
+
+const cellBase =
+  'spot-cell relative flex flex-col gap-5 overflow-hidden rounded-[20px] border border-line bg-white p-6 transition-colors duration-300 hover:border-brand/40 sm:p-7';
+
+function RouterDiagram() {
+  const wires = [
+    'M76 32 C 110 32, 105 90, 128 90',
+    'M76 90 L 128 90',
+    'M76 148 C 110 148, 105 90, 128 90',
+    'M172 90 C 195 90, 190 32, 224 32',
+    'M172 90 L 224 90',
+    'M172 90 C 195 90, 190 148, 224 148',
+  ];
+  const left = ['Pothole', 'Litter', 'Streetlight'];
+  const right = ['Roads', 'Waste', 'Electrical'];
+  return (
+    <div aria-hidden className="relative flex-1 rounded-xl border border-line bg-paper p-2">
+      <svg viewBox="0 0 300 180" className="h-full w-full">
+        {wires.map((d, i) => (
+          <path key={i} d={d} fill="none" stroke="rgb(23 43 58 / 0.18)" strokeWidth="1.4" strokeDasharray="3 4" />
+        ))}
+        {left.map((label, i) => (
+          <g key={label}>
+            <rect x="10" y={20 + i * 58} width="66" height="24" rx="7" fill="#ffffff" stroke="#e2e9e8" />
+            <text x="43" y={36 + i * 58} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#172b3a">
+              {label}
+            </text>
+          </g>
+        ))}
+        {right.map((label, i) => (
+          <g key={label}>
+            <rect x="224" y={20 + i * 58} width="66" height="24" rx="7" fill="#ffffff" stroke="#e2e9e8" />
+            <text x="257" y={36 + i * 58} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#172b3a">
+              {label}
+            </text>
+          </g>
+        ))}
+        <rect x="128" y="70" width="44" height="40" rx="10" fill="#e6f4f1" stroke="rgb(8 126 120 / 0.5)" />
+        <path
+          d="M150 79a5.5 5.5 0 0 1 5.5 5.5c0 4.1-5.5 10.5-5.5 10.5s-5.5-6.4-5.5-10.5A5.5 5.5 0 0 1 150 79z"
+          fill="#087e78"
+        />
+        <circle cx="150" cy="84.5" r="2" fill="#ffffff" />
+        {wires.map((d, i) => (
+          <circle key={`dot-${i}`} r="3" fill="#087e78">
+            <animateMotion dur="2.6s" repeatCount="indefinite" begin={`${i * 0.45}s`} path={d} />
+          </circle>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function Bento() {
+  return (
+    <section id="platform" className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-24 sm:px-8 sm:py-28">
+      <Reveal>
+        <div className="mb-12 grid items-end gap-6 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
+          <h2 className="text-balance text-4xl font-extrabold leading-[1.04] tracking-tight text-ink sm:text-5xl">
+            Everything between a photo and <Serif>a fixed street.</Serif>
+          </h2>
+          <p className="max-w-md text-base leading-relaxed text-muted lg:justify-self-end">
+            A live map, two trained models, one queue per department and a
+            timeline nobody can quietly edit. This is the machinery under
+            the page you just scrolled.
+          </p>
+        </div>
+      </Reveal>
+
+      <div className="grid gap-3.5 lg:grid-cols-6">
+        {/* Live map — the wide cell */}
+        <article onPointerMove={onSpot} className={`${cellBase} lg:col-span-4`}>
+          <div className="relative z-[1]">
+            <MiniMapCard />
+          </div>
+          <div className="relative z-[1] mt-auto">
+            <h3 className="text-xl font-bold tracking-tight text-ink">A real map, not a picture of one</h3>
+            <p className="mt-1.5 max-w-[52ch] text-sm leading-relaxed text-muted">
+              Reports are pinned on live OpenStreetMap data — the same map
+              citizens file on and officers work from. Your street, your
+              pin, no abstractions.
             </p>
-          </Reveal>
-          <Reveal delay={0.14}>
-            <Link
-              to="/login"
-              className="group mt-7 inline-flex items-center gap-2 text-base font-bold text-brand"
-            >
-              File your first report
-              <span className="transition-transform group-hover:translate-x-1">→</span>
-            </Link>
+          </div>
+        </article>
+
+        {/* AI ring */}
+        <article onPointerMove={onSpot} className={`${cellBase} lg:col-span-2`}>
+          <div className="relative z-[1] grid flex-1 place-items-center py-2">
+            <div className="relative h-[150px] w-[150px]">
+              <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90">
+                <circle cx="80" cy="80" r="70" fill="none" stroke="#e2e9e8" strokeWidth="10" />
+                <motion.circle
+                  cx="80"
+                  cy="80"
+                  r="70"
+                  fill="none"
+                  stroke="#087e78"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray="440"
+                  initial={{ strokeDashoffset: 440 }}
+                  whileInView={{ strokeDashoffset: 440 * (1 - 0.52) }}
+                  viewport={{ once: true, margin: '-60px' }}
+                  transition={{ duration: 1.8, ease: [0.16, 1, 0.3, 1] }}
+                />
+              </svg>
+              <div className="absolute inset-0 grid place-items-center text-center">
+                <div>
+                  <p className="text-[28px] font-extrabold leading-none tracking-tight text-ink">0.52</p>
+                  <p className="mt-1 text-[11px] font-medium text-muted">mAP50 score</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="relative z-[1]">
+            <h3 className="text-xl font-bold tracking-tight text-ink">The litter model</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              YOLO11n trained on the TACO dataset — bottles, cans, paper,
+              plastic, cups and cartons.
+            </p>
+          </div>
+        </article>
+
+        {/* Router */}
+        <article onPointerMove={onSpot} className={`${cellBase} lg:col-span-2`}>
+          <div className="relative z-[1] flex flex-1 flex-col">
+            <RouterDiagram />
+          </div>
+          <div className="relative z-[1]">
+            <h3 className="text-xl font-bold tracking-tight text-ink">Routed automatically</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              The category picks the department; the officer can always
+              correct it.
+            </p>
+          </div>
+        </article>
+
+        {/* Lifecycle */}
+        <article onPointerMove={onSpot} className={`${cellBase} lg:col-span-2`}>
+          <div className="relative z-[1] flex-1 rounded-xl border border-line bg-paper p-4">
+            <ol className="space-y-2">
+              {['Submitted', 'AI Analysed', 'Reviewed', 'Assigned', 'In Progress', 'Resolved', 'Verified'].map(
+                (step, i) => (
+                  <li key={step} className="flex items-center gap-2.5 text-[12.5px]">
+                    <motion.span
+                      initial={{ scale: 0 }}
+                      whileInView={{ scale: 1 }}
+                      viewport={{ once: true }}
+                      transition={{ delay: 0.15 + i * 0.12, type: 'spring', stiffness: 300, damping: 18 }}
+                      className={`h-2 w-2 shrink-0 rounded-full ${i < 4 ? 'bg-brand' : i === 4 ? 'bg-status-amber' : 'bg-line'}`}
+                    />
+                    <span className={i <= 4 ? 'font-semibold text-ink' : 'text-muted'}>{step}</span>
+                    {i === 4 && (
+                      <span className="ml-auto rounded-full bg-[#f6ead3] px-2 py-0.5 text-[10px] font-bold text-status-amber">
+                        YOU ARE HERE
+                      </span>
+                    )}
+                  </li>
+                ),
+              )}
+            </ol>
+          </div>
+          <div className="relative z-[1]">
+            <h3 className="text-xl font-bold tracking-tight text-ink">One public road</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              Seven steps, the same for every complaint — and the last one
+              belongs to the citizen.
+            </p>
+          </div>
+        </article>
+
+        {/* Toggles */}
+        <article onPointerMove={onSpot} className={`${cellBase} lg:col-span-2`}>
+          <div className="relative z-[1] flex-1 rounded-xl border border-line bg-paper px-4 py-2">
+            {[
+              ['Public timeline', true],
+              ['Officer reviews every AI suggestion', true],
+              ['Reports need an account', true],
+            ].map(([label, on]) => (
+              <div key={label as string} className="flex items-center justify-between gap-3 border-b border-line py-3 text-sm font-medium text-ink last:border-0">
+                <span>{label}</span>
+                <span
+                  aria-hidden
+                  className={`relative h-[22px] w-[38px] shrink-0 rounded-full ${on ? 'bg-brand' : 'bg-line'}`}
+                >
+                  <span
+                    className={`absolute top-[3px] h-4 w-4 rounded-full bg-white shadow ${on ? 'left-[19px]' : 'left-[3px]'}`}
+                  />
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="relative z-[1]">
+            <h3 className="text-xl font-bold tracking-tight text-ink">Open by design</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              Accountability isn't a feature here. It's the default state.
+            </p>
+          </div>
+        </article>
+
+        {/* Confidence meter */}
+        <article onPointerMove={onSpot} className={`${cellBase} lg:col-span-6`}>
+          <div className="relative z-[1] grid items-center gap-6 lg:grid-cols-[1fr_1.2fr]">
+            <div>
+              <h3 className="text-xl font-bold tracking-tight text-ink">
+                AI suggests. The score shows. <span className="text-brand">Officers decide.</span>
+              </h3>
+              <p className="mt-1.5 max-w-[46ch] text-sm leading-relaxed text-muted">
+                From a real test on this platform: the litter model read a
+                road photo and suggested "Paper" at 70%. The score travelled
+                with the suggestion — and the report stayed with Roads,
+                because a human reviewed it.
+              </p>
+            </div>
+            <div className="rounded-xl border border-line bg-paper p-5">
+              <div className="flex items-baseline justify-between">
+                <p className="text-sm font-semibold text-ink">
+                  Suggestion · Paper <span className="font-medium text-muted">(litter model)</span>
+                </p>
+                <p className="text-2xl font-extrabold tracking-tight text-ink">70%</p>
+              </div>
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-line">
+                <motion.div
+                  className="h-full rounded-full bg-gradient-to-r from-brand to-[#5ec4bb]"
+                  initial={{ width: '0%' }}
+                  whileInView={{ width: '70%' }}
+                  viewport={{ once: true, margin: '-60px' }}
+                  transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
+                />
+              </div>
+              <div className="mt-4 space-y-1.5 text-[13px] text-muted">
+                <p className="flex justify-between"><span>Suggested department</span><span className="font-semibold text-ink">Waste Management</span></p>
+                <p className="flex justify-between"><span>Filed under</span><span className="font-semibold text-ink">Roads & Infrastructure</span></p>
+                <p className="flex justify-between"><span>Officer decision</span><span className="font-semibold text-brand">Kept with Roads</span></p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------- Console (officer queue) ------------------------- */
+
+function ConsoleSection() {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: stageRef,
+    offset: ['start end', 'start 0.28'],
+  });
+  const rotateX = useTransform(scrollYProgress, [0, 1], [26, 0]);
+  const scale = useTransform(scrollYProgress, [0, 1], [0.93, 1]);
+  const y = useTransform(scrollYProgress, [0, 1], [56, 0]);
+
+  const rows = [
+    { title: 'Damage of road', status: 'AI Analysed', category: 'Road damage', area: 'E-11/3' },
+    { title: 'Pothole AI Test', status: 'AI Analysed', category: 'Road damage', area: 'E-11' },
+  ];
+
+  return (
+    <section id="console" className="relative scroll-mt-24 overflow-hidden border-y border-line bg-white">
+      <div
+        aria-hidden
+        className="absolute left-1/2 top-[36%] h-[480px] w-[min(1000px,90vw)] -translate-x-1/2 rounded-full bg-brand/10 blur-3xl"
+      />
+      <div className="relative mx-auto w-full max-w-6xl px-5 py-24 sm:px-8 sm:py-28">
+        <div className="mx-auto max-w-2xl text-center">
+          <Reveal>
+            <p className="eyebrow flex items-center justify-center gap-2.5 text-brand">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
+              The officer console
+            </p>
+            <h2 className="mt-3 text-balance text-4xl font-extrabold leading-[1.04] tracking-tight text-ink sm:text-5xl">
+              One queue. <Serif>Your department only.</Serif>
+            </h2>
+            <p className="mx-auto mt-5 max-w-lg text-base leading-relaxed text-muted">
+              Officers sign in to a queue scoped to their department —
+              nothing else leaks in. AI suggestions wait there for a human
+              decision.
+            </p>
           </Reveal>
         </div>
 
-        <div>
-          {HOW_STEPS.map((step, i) => (
-            <Reveal key={step.n} delay={i * 0.05}>
-              <div className={`flex gap-6 py-9 sm:gap-9 ${i > 0 ? 'border-t border-line' : 'pt-0 lg:pt-2'}`}>
-                <span className="text-outline-ink w-16 shrink-0 text-6xl font-black leading-none sm:w-24 sm:text-7xl">
-                  {step.n}
+        <div ref={stageRef} className="relative mt-14" style={{ perspective: 1600 }}>
+          <motion.div
+            style={{ rotateX, scale, y, transformOrigin: '50% 0%' }}
+            className="relative overflow-hidden rounded-2xl border border-line bg-white shadow-[0_50px_110px_-40px_rgb(23_43_58/0.45)]"
+          >
+            {/* Browser chrome */}
+            <div className="flex items-center gap-2 border-b border-line bg-paper px-4 py-3">
+              <span className="h-[11px] w-[11px] rounded-full bg-line" />
+              <span className="h-[11px] w-[11px] rounded-full bg-line" />
+              <span className="h-[11px] w-[11px] rounded-full bg-line" />
+              <span className="mx-auto flex items-center gap-1.5 rounded-lg bg-white px-4 py-1.5 text-xs font-medium text-muted">
+                <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+                  <rect x="3" y="7" width="10" height="7" rx="1.5" />
+                  <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+                </svg>
+                civictrace-taupe.vercel.app/officer
+              </span>
+              <span className="w-14" aria-hidden />
+            </div>
+
+            <div className="grid md:grid-cols-[210px_1fr]">
+              {/* Sidebar */}
+              <aside className="hidden flex-col gap-0.5 border-r border-line p-4 text-[13px] text-muted md:flex">
+                <div className="flex items-center gap-2.5 px-2 pb-4 font-bold text-ink">
+                  <span className="flex h-[22px] w-[22px] items-center justify-center rounded-md bg-brand text-white">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                      <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" />
+                    </svg>
+                  </span>
+                  CivicTrace
+                </div>
+                <span className="rounded-lg bg-brand-tint px-2.5 py-2 font-semibold text-ink">Queue</span>
+                <span className="rounded-lg px-2.5 py-2">Resolved</span>
+                <span className="rounded-lg px-2.5 py-2">Department stats</span>
+                <div className="my-3 h-px bg-line" />
+                <p className="px-2.5 pb-1.5 text-[11px] font-bold tracking-wider text-muted/70">MY DEPARTMENT</p>
+                <span className="flex items-center gap-2 rounded-lg px-2.5 py-2 font-semibold text-ink">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand" /> Roads & Infrastructure
                 </span>
-                <div>
-                  <h3 className="text-2xl font-extrabold tracking-tight text-ink sm:text-[1.7rem]">
-                    {step.title}
+              </aside>
+
+              {/* Main */}
+              <div className="grid content-start gap-4 p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-lg font-bold tracking-tight text-ink">
+                    Roads & Infrastructure <span className="ml-1 text-[13px] font-medium text-muted">Department queue</span>
                   </h3>
-                  <p className="mt-2 max-w-lg text-[15px] leading-relaxed text-muted">
-                    {step.text}
-                  </p>
-                  {step.mock}
+                  <div className="flex gap-1 rounded-lg border border-line bg-paper p-1 text-xs font-medium">
+                    <span className="rounded-md px-2.5 py-1.5 text-muted">All</span>
+                    <span className="rounded-md bg-white px-2.5 py-1.5 font-semibold text-ink shadow-sm">Needs action</span>
+                    <span className="rounded-md px-2.5 py-1.5 text-muted">In progress</span>
+                    <span className="rounded-md px-2.5 py-1.5 text-muted">Resolved</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {[
+                    ['Total reports', '2'],
+                    ['Needs action', '2'],
+                    ['In progress', '0'],
+                    ['Resolved', '0'],
+                  ].map(([label, value]) => (
+                    <div key={label} className="rounded-xl border border-line bg-paper/60 px-4 py-3.5">
+                      <p className="text-xs font-medium text-muted">{label}</p>
+                      <p className="mt-1 text-2xl font-extrabold tracking-tight text-ink">{value}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-line text-[13px]">
+                  <div className="grid grid-cols-[1.6fr_1fr_1fr_0.7fr] gap-3 border-b border-line bg-paper/70 px-4 py-2.5 text-xs font-semibold text-muted">
+                    <span>Complaint</span><span>Status</span><span>Category</span><span>Area</span>
+                  </div>
+                  {rows.map((row) => (
+                    <div key={row.title} className="grid grid-cols-[1.6fr_1fr_1fr_0.7fr] items-center gap-3 border-b border-line px-4 py-3 last:border-0">
+                      <span className="font-semibold text-ink">{row.title}</span>
+                      <span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-tint px-2.5 py-1 text-[11px] font-bold text-brand">
+                          <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+                          {row.status}
+                        </span>
+                      </span>
+                      <span className="text-muted">{row.category}</span>
+                      <span className="text-muted">{row.area}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </Reveal>
-          ))}
+            </div>
+
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[30%] bg-gradient-to-t from-white to-transparent" />
+          </motion.div>
+
+          {/* Floating cards */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: 12 }}
+            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            viewport={{ once: true, margin: '-120px' }}
+            transition={{ delay: 0.35, type: 'spring', stiffness: 200, damping: 20 }}
+            className="absolute -left-4 top-[16%] z-10 hidden items-center gap-3 rounded-2xl border border-line bg-white/90 py-3 pl-3 pr-4 shadow-[0_24px_44px_-18px_rgb(23_43_58/0.45)] backdrop-blur-md lg:flex"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-brand-tint text-brand">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span>
+              <span className="block text-[13px] font-bold text-ink">Scoped by department</span>
+              <span className="block text-xs text-muted">Row-level security, enforced in the database</span>
+            </span>
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: 12 }}
+            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            viewport={{ once: true, margin: '-120px' }}
+            transition={{ delay: 0.55, type: 'spring', stiffness: 200, damping: 20 }}
+            className="absolute -right-4 top-[46%] z-10 hidden items-center gap-3 rounded-2xl border border-line bg-white/90 py-3 pl-3 pr-4 shadow-[0_24px_44px_-18px_rgb(23_43_58/0.45)] backdrop-blur-md lg:flex"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#f6ead3] text-status-amber">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" strokeLinecap="round" />
+              </svg>
+            </span>
+            <span>
+              <span className="block text-[13px] font-bold text-ink">AI suggestion ready</span>
+              <span className="block text-xs text-muted">Confidence shown · officer decides</span>
+            </span>
+          </motion.div>
         </div>
+
+        <Reveal className="mt-8 text-center" delay={0.1}>
+          <p className="text-xs text-muted">
+            Shown with this project's own test reports — the two complaints
+            filed while testing the queue live.
+          </p>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------- Stats band ------------------------------- */
+
+function Counter({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, margin: '-60px' });
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!inView || !ref.current) return;
+    if (reduceMotion) {
+      ref.current.textContent = String(to);
+      return;
+    }
+    const controls = animate(0, to, {
+      duration: 1.6,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (v) => {
+        if (ref.current) ref.current.textContent = String(Math.round(v));
+      },
+    });
+    return () => controls.stop();
+  }, [inView, to, reduceMotion]);
+
+  return <span ref={ref}>0</span>;
+}
+
+function StatsBand() {
+  const stats = [
+    { value: 10, label: 'departments share one public queue' },
+    { value: 7, label: 'lifecycle steps, every one of them public' },
+    { value: 2, label: 'AI models trained for this project' },
+    { value: 3, label: 'ways to sign in — Google, password, code' },
+  ];
+  return (
+    <section className="relative overflow-hidden border-b border-line bg-white">
+      <p
+        aria-hidden
+        className="text-outline-ink pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap text-[24vw] font-black leading-none opacity-[0.05]"
+      >
+        PUBLIC
+      </p>
+      <div className="relative mx-auto grid w-full max-w-6xl grid-cols-2 lg:grid-cols-4">
+        {stats.map((stat, i) => (
+          <div
+            key={stat.label}
+            className={`px-6 py-12 sm:px-8 ${i > 0 ? 'border-line max-lg:odd:border-l lg:border-l' : ''} ${
+              i >= 2 ? 'max-lg:border-t max-lg:border-line' : ''
+            }`}
+          >
+            <p className="text-5xl font-extrabold tracking-tight text-ink sm:text-6xl">
+              <Counter to={stat.value} />
+            </p>
+            <p className="mt-2.5 max-w-[22ch] text-sm leading-relaxed text-muted">
+              {stat.label}
+            </p>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -959,13 +1680,111 @@ function Roles() {
   );
 }
 
+/* ---------------------------------- FAQ ---------------------------------- */
+
+const FAQS = [
+  {
+    q: 'Is CivicTrace an official government service?',
+    a: 'No. CivicTrace is an individual BSCS semester project — a working demonstration of how civic reporting could work in Islamabad. The departments are proposed ones, and anything simulated on this site is labelled as simulated.',
+  },
+  {
+    q: 'What happens after I file a report?',
+    a: 'It lands in the responsible department\u2019s queue and starts moving along a public timeline: Submitted \u2192 AI Analysed \u2192 Reviewed \u2192 Assigned \u2192 In Progress \u2192 Resolved \u2192 Verified. The last step is yours — a report only closes when the citizen who filed it confirms the fix.',
+  },
+  {
+    q: 'What does the AI actually do?',
+    a: 'Two YOLO11n models were trained for this project — one for road damage, one for litter. They read your photo and suggest a category and department, with a confidence score attached. An officer reviews every suggestion; the AI never makes the final call.',
+  },
+  {
+    q: 'Who can see my report and my photo?',
+    a: 'Statuses and timelines are public by design — that visibility is the accountability. Photos are kept in private storage and served through signed links, and your account details are never displayed publicly.',
+  },
+  {
+    q: 'How do officers get accounts?',
+    a: 'Officer accounts are issued by an administrator with a department attached — they are not created publicly. An officer signs in with that email and password and sees only their own department\u2019s queue.',
+  },
+  {
+    q: 'Can I report without an account?',
+    a: 'No — accounts keep reports accountable and let you verify the fix at the end. Signing up takes a minute: Google, email with a password, or a one-time email code. Phone sign-in is built and waiting on an SMS provider that works in Pakistan.',
+  },
+] as const;
+
+function Faq() {
+  const [open, setOpen] = useState(0);
+  return (
+    <section id="faq" className="scroll-mt-24 border-t border-line bg-white">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-24 sm:px-8 lg:grid-cols-[1fr_1.5fr] lg:gap-20">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <EditorialHead eyebrow="Questions">
+            The things people <Serif>ask first.</Serif>
+          </EditorialHead>
+          <Reveal delay={0.08}>
+            <p className="mt-5 max-w-sm text-base leading-relaxed text-muted">
+              Straight answers, including the uncomfortable one about this
+              being a student project. It is — and it works.
+            </p>
+          </Reveal>
+        </div>
+        <Reveal delay={0.05}>
+          <div>
+            {FAQS.map((item, i) => {
+              const isOpen = open === i;
+              return (
+                <div key={item.q} className={`border-b border-line ${i === 0 ? 'border-t' : ''}`}>
+                  <button
+                    className="flex w-full items-center justify-between gap-5 py-6 text-left"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpen(isOpen ? -1 : i)}
+                  >
+                    <span className="text-[17px] font-bold tracking-tight text-ink sm:text-lg">
+                      {item.q}
+                    </span>
+                    <span
+                      aria-hidden
+                      className={`relative h-7 w-7 shrink-0 rounded-full border transition-all duration-500 ${
+                        isOpen ? 'rotate-180 border-brand bg-brand' : 'border-line bg-white'
+                      }`}
+                    >
+                      <span className={`absolute left-1/2 top-1/2 h-[1.5px] w-[11px] -translate-x-1/2 -translate-y-1/2 ${isOpen ? 'bg-white' : 'bg-ink'}`} />
+                      <span
+                        className={`absolute left-1/2 top-1/2 h-[1.5px] w-[11px] -translate-x-1/2 -translate-y-1/2 transition-transform duration-500 ${
+                          isOpen ? 'rotate-0 bg-white' : 'rotate-90 bg-ink'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <p className="max-w-[62ch] pb-7 pr-8 text-[15px] leading-relaxed text-muted">
+                          {item.a}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 /* ------------------------------- CTA + footer ------------------------------- */
 
 function CtaBand() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 pb-24 sm:px-8">
+    <section className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
       <Reveal>
-        <div className="relative overflow-hidden rounded-3xl bg-ink px-6 py-16 text-white sm:px-12">
+        <div className="relative overflow-hidden rounded-[28px] bg-ink px-6 py-16 text-white sm:px-12 sm:py-20">
           <div
             aria-hidden
             className="absolute inset-0 opacity-25"
@@ -998,7 +1817,7 @@ function CtaBand() {
             <div className="shrink-0">
               <Link
                 to="/login"
-                className="group inline-block rounded-xl bg-brand px-7 py-4 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgb(8_126_120/0.8)] transition-all hover:bg-brand-dark active:scale-[0.97]"
+                className="group inline-block rounded-full bg-brand px-7 py-4 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgb(8_126_120/0.8)] transition-all hover:bg-brand-dark active:scale-[0.97]"
               >
                 Create your free account
                 <span className="ml-2 inline-block transition-transform group-hover:translate-x-1">→</span>
@@ -1024,6 +1843,13 @@ function SiteFooter() {
             A civic intelligence platform for Islamabad — citizens
             report, departments respond in the open, and resolutions are
             verified by the people who reported them.
+          </p>
+          <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-white/70">
+            <span className="relative flex h-[7px] w-[7px]">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-70" />
+              <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-brand" />
+            </span>
+            Landing design language ported from Lumen by Vantle (MIT)
           </p>
         </div>
         <nav aria-label="Platform">
@@ -1071,11 +1897,16 @@ export default function LandingPage() {
       <main>
         <Hero />
         <TickerBand />
+        <Statement />
         <LiveFeed />
-        <HowItWorks />
+        <StorySection />
+        <Bento />
+        <ConsoleSection />
+        <StatsBand />
         <Departments />
         <AiSection />
         <Roles />
+        <Faq />
         <CtaBand />
       </main>
       <SiteFooter />

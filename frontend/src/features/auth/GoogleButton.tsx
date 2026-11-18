@@ -69,7 +69,7 @@ export default function GoogleButton() {
         onClick={handleClick}
         disabled={loading}
         whileTap={{ scale: 0.98 }}
-        className="flex w-full items-center justify-center gap-3 rounded-lg border border-line bg-white px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-muted/50 disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-3 rounded-full border border-line bg-white px-4 py-3 text-sm font-semibold text-ink transition-all hover:border-muted/50 active:scale-[0.98] disabled:opacity-60"
       >
         {loading ? (
           <span

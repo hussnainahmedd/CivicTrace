@@ -58,7 +58,7 @@ export function PrimaryButton({
     <motion.button
       whileTap={{ scale: 0.98 }}
       disabled={disabled || loading}
-      className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex w-full items-center justify-center gap-2 rounded-full bg-brand px-4 py-3 text-sm font-semibold text-white shadow-[0_12px_24px_-10px_rgb(8_126_120/0.65)] transition-all hover:bg-brand-dark active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
       {...rest}
     >
       {loading && (
