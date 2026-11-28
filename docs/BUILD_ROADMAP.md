@@ -76,12 +76,20 @@ build days below leave a wide buffer for fixes, polish and demo prep.
   service must fetch it via a signed URL from the backend, never a
   public bucket. If nothing is detected, the card must say so honestly
   instead of guessing a category.
-- [ ] **Day 3 — 2026-11-18 · Officer complaint view + status actions**
+- [x] **Day 3 — built 2026-11-28 · Officer complaint view + status actions**
   `/officer/complaints/:id` — the read-only detail (photo, pin, recorded
   status history) plus the action panel: mark Reviewed / Assigned /
   In Progress / Resolved, Reject, Duplicate — via a backend
   `PATCH /api/officer/complaints/:id/status` that validates the
   transition; the migration-004 trigger writes the history.
+  _Built 2026-11-28:_ backend `GET /api/officer/complaints/:id` +
+  `PATCH /api/officer/complaints/:id/status` with a step-by-step
+  transition table (illegal jumps answer 409); the detail page shows
+  the report, the stored AI analysis read-only, the recorded history
+  and only the legal next moves (Reject/Duplicate ask for confirmation
+  first); queue rows link to it. No new migration. Photo previews stay
+  storage-limited until officer read access is granted — the backend
+  requests a signed URL and the page says plainly when storage refuses.
 - [ ] **Day 4 — 2026-11-19 · Citizen verification**
   On the tracking page, a Resolved complaint gets two honest buttons:
   "Yes, it's fixed" (→ Verified) and "Not fixed" (→ Reopened, back in

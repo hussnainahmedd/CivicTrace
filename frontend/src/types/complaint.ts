@@ -39,6 +39,17 @@ export interface Complaint {
   updated_at: string;
 }
 
+/** One recorded status change (migration 004's trigger writes these). */
+export interface ComplaintStatusHistory {
+  id: string;
+  complaint_id: string;
+  from_status: ComplaintStatus | null;
+  to_status: ComplaintStatus;
+  changed_by: string | null;
+  note: string | null;
+  created_at: string;
+}
+
 export const STATUS_META: Record<
   ComplaintStatus,
   { label: string; chip: string; dot: string }

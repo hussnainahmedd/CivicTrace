@@ -166,7 +166,8 @@ export default function QueuePage() {
           </h1>
           <p className="mt-2 max-w-lg text-base leading-relaxed text-muted">
             Every complaint citizens routed to your department — newest
-            first. Only your department's reports exist here; the
+            first. Open one to review it and move it along the public
+            timeline. Only your department's reports exist here; the
             database itself enforces that.
           </p>
         </motion.div>
@@ -316,7 +317,11 @@ export default function QueuePage() {
                     const meta = STATUS_META[complaint.status];
                     return (
                       <li key={complaint.id}>
-                        <div className="flex items-center gap-3.5 px-5 py-4 sm:px-6">
+                        <Link
+                          to={`/officer/complaints/${complaint.id}`}
+                          className="flex items-center gap-3.5 px-5 py-4 transition-colors hover:bg-paper/80 sm:px-6"
+                          aria-label={`Open complaint: ${complaint.title}`}
+                        >
                           <span
                             className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`}
                             aria-hidden
@@ -340,7 +345,10 @@ export default function QueuePage() {
                           >
                             {meta.label}
                           </span>
-                        </div>
+                          <span aria-hidden className="shrink-0 text-lg leading-none text-muted">
+                            ›
+                          </span>
+                        </Link>
                       </li>
                     );
                   })}

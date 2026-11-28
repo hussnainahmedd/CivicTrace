@@ -6,6 +6,7 @@ import DashboardPage from './pages/citizen/DashboardPage';
 import ReportPage from './pages/citizen/ReportPage';
 import ComplaintDetailPage from './pages/citizen/ComplaintDetailPage';
 import QueuePage from './pages/department/QueuePage';
+import OfficerComplaintPage from './pages/department/OfficerComplaintPage';
 
 /*
   App routes (Week 14 — React Router). The product flow starts at the
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/report" element={<ReportPage />} />
         <Route path="/complaints/:id" element={<ComplaintDetailPage />} />
         <Route path="/officer" element={<QueuePage />} />
+        <Route path="/officer/complaints/:id" element={<OfficerComplaintPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AuthProvider>
