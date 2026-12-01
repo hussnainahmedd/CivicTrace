@@ -146,9 +146,13 @@ export class ComplaintsService {
       if (
         message.includes('public_complaint_map') ||
         message.includes('42P01') ||
+        message.includes('42501') ||
         message.includes('PGRST205') ||
         message.includes('schema cache') ||
-        message.includes('Could not find')
+        message.includes('Could not find') ||
+        message.includes('does not exist') ||
+        message.includes('permission denied') ||
+        message.includes('relation')
       ) {
         throw new ServiceUnavailableException(
           'The public map feed is not switched on yet — migration 006 creates it, and the owner runs it in the Supabase SQL Editor.',
