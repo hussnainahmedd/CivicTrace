@@ -5,7 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import {
   AnimatePresence,
   animate,
@@ -25,16 +25,20 @@ import HeroMap from '../../components/map/HeroMap';
 import MiniMapCard from '../../components/map/MiniMapCard';
 
 /*
-  Landing page v4 — the Lumen port (owner-confirmed 2026-11-18).
-  Lumen (by Vantle, MIT) supplied the design language: a floating
-  pill nav, a telemetry strip in the hero, a scroll-fill statement,
-  a pinned three-stage story, a spotlight bento with live mini-UIs,
-  a console mockup that tilts flat as you scroll, rolling counters
-  over a giant backdrop word, an FAQ accordion and a giant footer
-  wordmark. Everything is re-skinned to CivicTrace's light identity
-  (paper, ink, teal, Fraunces italics) and re-implemented in React +
-  Framer Motion — Lumen's Three.js hero is replaced by what v3
-  established as ours: the live Islamabad map, full-bleed.
+  Public site v4 — the Lumen port (owner-confirmed 2026-11-18),
+  split into routed pages on the owner's direction (2026-12-01):
+  the home page is the landing/front door, and How it works,
+  Platform, Console, Departments, The AI and FAQ each live on
+  their own page. Lumen (by Vantle, MIT) supplied the design
+  language: a floating pill nav, a telemetry strip in the hero, a
+  scroll-fill statement, a pinned three-stage story, a spotlight
+  bento with live mini-UIs, a console mockup that tilts flat as
+  you scroll, rolling counters over a giant backdrop word, an FAQ
+  accordion and a giant footer wordmark. Everything is re-skinned
+  to CivicTrace's light identity (paper, ink, teal, Fraunces
+  italics) and re-implemented in React + Framer Motion — Lumen's
+  Three.js hero is replaced by what v3 established as ours: the
+  live Islamabad map, full-bleed.
   Honest-data rules unchanged: no invented statistics, partners or
   testimonials; simulated content is labelled simulated.
 */
@@ -90,7 +94,7 @@ function LineReveal({ children, delay = 0 }: { children: ReactNode; delay?: numb
   );
 }
 
-function Serif({ children }: { children: ReactNode }) {
+export function Serif({ children }: { children: ReactNode }) {
   return (
     <span className="font-display font-medium italic tracking-normal text-brand">
       {children}
@@ -98,7 +102,7 @@ function Serif({ children }: { children: ReactNode }) {
   );
 }
 
-function EditorialHead({
+export function EditorialHead({
   eyebrow,
   children,
   dark = false,
@@ -127,15 +131,15 @@ function EditorialHead({
 /* --------------------- Header (Lumen floating pill) --------------------- */
 
 const NAV_LINKS = [
-  { href: '#how', label: 'How it works' },
-  { href: '#platform', label: 'Platform' },
-  { href: '#console', label: 'Console' },
-  { href: '#departments', label: 'Departments' },
-  { href: '#ai', label: 'The AI' },
-  { href: '#faq', label: 'FAQ' },
+  { to: '/how-it-works', label: 'How it works' },
+  { to: '/platform', label: 'Platform' },
+  { to: '/console', label: 'Console' },
+  { to: '/departments', label: 'Departments' },
+  { to: '/ai', label: 'The AI' },
+  { to: '/faq', label: 'FAQ' },
 ] as const;
 
-function SiteHeader() {
+export function SiteHeader() {
   const { user, loading } = useAuth();
   const signedIn = !loading && !!user;
   const { scrollY } = useScroll();
@@ -173,16 +177,20 @@ function SiteHeader() {
 
           <nav
             className="hidden items-center gap-1 text-sm font-medium text-muted lg:flex"
-            aria-label="Sections"
+            aria-label="Pages"
           >
             {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                className="rounded-lg px-3 py-2 transition-colors hover:bg-brand-tint hover:text-ink"
-                href={link.href}
+              <NavLink
+                key={link.to}
+                className={({ isActive }) =>
+                  `rounded-lg px-3 py-2 transition-colors hover:bg-brand-tint hover:text-ink ${
+                    isActive ? 'bg-brand-tint font-semibold text-ink' : ''
+                  }`
+                }
+                to={link.to}
               >
                 {link.label}
-              </a>
+              </NavLink>
             ))}
           </nav>
 
@@ -337,8 +345,8 @@ function Hero() {
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pb-8 pt-32 sm:px-8 sm:pt-36">
         <motion.div variants={staggerVariants} initial="hidden" animate="show" className="max-w-2xl">
           <motion.div variants={riseVariants}>
-            <a
-              href="#ai"
+            <Link
+              to="/ai"
               className="group inline-flex w-fit items-center gap-2.5 rounded-full border border-ink/10 bg-white/70 py-1.5 pl-1.5 pr-3.5 text-[13px] font-medium text-ink/80 backdrop-blur-sm transition-colors hover:border-brand/40"
             >
               <span className="rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white">
@@ -346,7 +354,7 @@ function Hero() {
               </span>
               AI analysis is connected — file a report and watch it work
               <span className="text-brand transition-transform group-hover:translate-x-0.5">→</span>
-            </a>
+            </Link>
           </motion.div>
           <h1 className="mt-6 font-extrabold leading-[0.99] tracking-tight text-ink text-[3.35rem] sm:text-7xl lg:text-[5.3rem]">
             <LineReveal delay={0.25}>Make Islamabad</LineReveal>
@@ -382,12 +390,12 @@ function Hero() {
                 <span className="ml-2 inline-block transition-transform group-hover:translate-x-1">→</span>
               </Link>
             )}
-            <a
-              href="#how"
+            <Link
+              to="/how-it-works"
               className="rounded-full border border-ink/15 bg-white/70 px-6 py-3.5 text-base font-semibold text-ink backdrop-blur-sm transition-all hover:bg-white active:scale-[0.97]"
             >
               How it works
-            </a>
+            </Link>
           </motion.div>
         </motion.div>
 
@@ -558,7 +566,7 @@ const STATUS_DOT: Record<FeedItem['status'], string> = {
   Resolved: 'bg-brand',
 };
 
-function LiveFeed() {
+export function LiveFeed() {
   const reduceMotion = useReducedMotion();
   const [offset, setOffset] = useState(0);
 
@@ -785,7 +793,7 @@ const STORY_STAGES = [
   },
 ] as const;
 
-function StorySection() {
+export function StorySection() {
   const reduceMotion = useReducedMotion();
   const outerRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
@@ -959,7 +967,7 @@ function RouterDiagram() {
   );
 }
 
-function Bento() {
+export function Bento() {
   return (
     <section id="platform" className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-24 sm:px-8 sm:py-28">
       <Reveal>
@@ -969,8 +977,8 @@ function Bento() {
           </h2>
           <p className="max-w-md text-base leading-relaxed text-muted lg:justify-self-end">
             A live map, two trained models, one queue per department and a
-            timeline nobody can quietly edit. This is the machinery under
-            the page you just scrolled.
+            timeline nobody can quietly edit. This is the machinery behind
+            every public timeline.
           </p>
         </div>
       </Reveal>
@@ -1151,7 +1159,7 @@ function Bento() {
 
 /* ------------------------- Console (officer queue) ------------------------- */
 
-function ConsoleSection() {
+export function ConsoleSection() {
   const stageRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: stageRef,
@@ -1357,7 +1365,7 @@ function Counter({ to }: { to: number }) {
   return <span ref={ref}>0</span>;
 }
 
-function StatsBand() {
+export function StatsBand() {
   const stats = [
     { value: 10, label: 'departments share one public queue' },
     { value: 7, label: 'lifecycle steps, every one of them public' },
@@ -1395,7 +1403,7 @@ function StatsBand() {
 
 /* ------------------------------ Departments ------------------------------ */
 
-function Departments() {
+export function Departments() {
   return (
     <section id="departments" className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-24 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-6">
@@ -1508,7 +1516,7 @@ const MODELS = [
   },
 ] as const;
 
-function AiSection() {
+export function AiSection() {
   return (
     <section id="ai" className="scroll-mt-24 bg-ink text-white">
       <div className="relative mx-auto w-full max-w-6xl overflow-hidden px-5 py-24 sm:px-8">
@@ -1648,7 +1656,7 @@ const ROLES = [
   },
 ] as const;
 
-function Roles() {
+export function Roles() {
   return (
     <section id="roles" className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-24 sm:px-8">
       <EditorialHead eyebrow="Who it's for">
@@ -1709,7 +1717,7 @@ const FAQS = [
   },
 ] as const;
 
-function Faq() {
+export function Faq() {
   const [open, setOpen] = useState(0);
   return (
     <section id="faq" className="scroll-mt-24 border-t border-line bg-white">
@@ -1778,9 +1786,90 @@ function Faq() {
   );
 }
 
+/* ------------------------------ Explore pages ------------------------------ */
+
+const EXPLORE_PAGES = [
+  {
+    to: '/how-it-works',
+    title: 'How it works',
+    text: 'Report, track, verify — the citizen journey from a photo to proof.',
+  },
+  {
+    to: '/platform',
+    title: 'Platform',
+    text: 'The live map, routing, public timeline and accountability machinery.',
+  },
+  {
+    to: '/console',
+    title: 'Console',
+    text: 'The officer queue: department-scoped work, with AI suggestions waiting for a human decision.',
+  },
+  {
+    to: '/departments',
+    title: 'Departments',
+    text: 'Ten proposed departments, one public queue — every report routed to who fixes it.',
+  },
+  {
+    to: '/ai',
+    title: 'The AI',
+    text: 'Two trained models, their real metrics, and the limits stated plainly.',
+  },
+  {
+    to: '/faq',
+    title: 'FAQ',
+    text: 'Straight answers, including what CivicTrace is and what it is not.',
+  },
+] as const;
+
+function ExplorePages() {
+  return (
+    <section className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8 sm:py-28">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <EditorialHead eyebrow="Explore CivicTrace">
+          One platform.
+          <br />
+          <Serif>Six clear pages.</Serif>
+        </EditorialHead>
+        <Reveal delay={0.1}>
+          <p className="max-w-sm text-base leading-relaxed text-muted">
+            The home page stays the front door. Each part of CivicTrace now
+            has its own page, so citizens, officers and evaluators can go
+            straight to what they need.
+          </p>
+        </Reveal>
+      </div>
+
+      <div className="mt-12 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        {EXPLORE_PAGES.map((page, i) => (
+          <Reveal key={page.to} delay={i * 0.05}>
+            <Link
+              to={page.to}
+              className="group flex h-full flex-col rounded-3xl border border-line bg-white p-6 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_48px_-28px_rgb(23_43_58/0.4)]"
+            >
+              <span className="text-xs font-bold tracking-widest text-brand">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span className="mt-3 text-xl font-extrabold tracking-tight text-ink">
+                {page.title}
+              </span>
+              <span className="mt-2 flex-1 text-sm leading-relaxed text-muted">
+                {page.text}
+              </span>
+              <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand">
+                Open page
+                <span className="transition-transform group-hover:translate-x-1">→</span>
+              </span>
+            </Link>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /* ------------------------------- CTA + footer ------------------------------- */
 
-function CtaBand() {
+export function CtaBand() {
   return (
     <section className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
       <Reveal>
@@ -1833,7 +1922,7 @@ function CtaBand() {
   );
 }
 
-function SiteFooter() {
+export function SiteFooter() {
   return (
     <footer className="bg-ink text-white">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 pb-10 pt-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
@@ -1855,10 +1944,12 @@ function SiteFooter() {
         <nav aria-label="Platform">
           <p className="eyebrow text-white/50">Platform</p>
           <ul className="mt-4 space-y-2.5 text-sm font-medium text-white/80">
-            <li><a className="transition-colors hover:text-white" href="#feed">Live feed</a></li>
-            <li><a className="transition-colors hover:text-white" href="#how">How it works</a></li>
-            <li><a className="transition-colors hover:text-white" href="#departments">Departments</a></li>
-            <li><a className="transition-colors hover:text-white" href="#ai">The AI</a></li>
+            <li><Link className="transition-colors hover:text-white" to="/how-it-works">How it works</Link></li>
+            <li><Link className="transition-colors hover:text-white" to="/platform">Platform</Link></li>
+            <li><Link className="transition-colors hover:text-white" to="/console">Console</Link></li>
+            <li><Link className="transition-colors hover:text-white" to="/departments">Departments</Link></li>
+            <li><Link className="transition-colors hover:text-white" to="/ai">The AI</Link></li>
+            <li><Link className="transition-colors hover:text-white" to="/faq">FAQ</Link></li>
             <li><Link className="transition-colors hover:text-white" to="/login">Log in</Link></li>
             <li><Link className="transition-colors hover:text-white" to="/login">Sign up</Link></li>
           </ul>
@@ -1898,15 +1989,8 @@ export default function LandingPage() {
         <Hero />
         <TickerBand />
         <Statement />
-        <LiveFeed />
-        <StorySection />
-        <Bento />
-        <ConsoleSection />
+        <ExplorePages />
         <StatsBand />
-        <Departments />
-        <AiSection />
-        <Roles />
-        <Faq />
         <CtaBand />
       </main>
       <SiteFooter />
