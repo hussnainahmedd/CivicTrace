@@ -142,24 +142,11 @@ export class ComplaintsService {
       .limit(500);
 
     if (error) {
-      const message = `${error.code ?? ''} ${error.message ?? ''}`;
-      if (
-        message.includes('public_complaint_map') ||
-        message.includes('42P01') ||
-        message.includes('42501') ||
-        message.includes('PGRST205') ||
-        message.includes('schema cache') ||
-        message.includes('Could not find') ||
-        message.includes('does not exist') ||
-        message.includes('permission denied') ||
-        message.includes('relation')
-      ) {
-        throw new ServiceUnavailableException(
-          'The public map feed is not switched on yet — migration 006 creates it, and the owner runs it in the Supabase SQL Editor.',
-        );
-      }
+      // The view either exists and answers, or the feed is not usable
+      // yet (migration 006 not run, grant missing, or the database not
+      // answering) — one honest pending message covers all of it.
       throw new ServiceUnavailableException(
-        'The public map feed did not answer — try again in a moment.',
+        'The public map feed is not switched on yet — migration 006 creates it, and the owner runs it in the Supabase SQL Editor.',
       );
     }
 
