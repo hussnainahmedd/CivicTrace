@@ -31,6 +31,11 @@ export interface AiAnalysis {
   roadDamage: AiModelAnalysis;
   litter: AiModelAnalysis;
   suggestion: AiSuggestion | null;
+  /** Decision-layer outcome (2026-12-01); absent on older stored results. */
+  decision?: {
+    outcome: 'suggested' | 'uncertain' | 'none';
+    reason: string;
+  };
 }
 
 export interface AnalyzeResult {

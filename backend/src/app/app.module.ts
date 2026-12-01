@@ -3,6 +3,8 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from '../modules/auth/auth.module';
 import { AiAnalysisModule } from '../modules/ai-analysis/ai-analysis.module';
 import { OfficersModule } from '../modules/officers/officers.module';
+import { ComplaintsModule } from '../modules/complaints/complaints.module';
+import { AdminModule } from '../modules/admin/admin.module';
 import { AppController } from './app.controller';
 
 /*
@@ -15,6 +17,8 @@ import { AppController } from './app.controller';
     AuthModule,
     OfficersModule,
     AiAnalysisModule,
+    ComplaintsModule,
+    AdminModule,
   ],
   controllers: [AppController],
 })

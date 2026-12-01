@@ -146,3 +146,157 @@ export function updateOfficerComplaintStatus(
     { method: 'PATCH', body: { status } },
   );
 }
+
+/* ---------- Citizen verification (Day 4) ---------- */
+
+export interface VerificationData {
+  complaintId: string;
+  action: 'confirm' | 'dispute';
+  status: 'verified' | 'reopened';
+}
+
+/** POST /api/complaints/:id/verification — the citizen's verdict
+    on a Resolved complaint: confirm (→ Verified) or dispute
+    (→ Reopened). The backend proves ownership and that the
+    complaint is actually Resolved. */
+export function verifyComplaint(
+  accessToken: string,
+  complaintId: string,
+  action: 'confirm' | 'dispute',
+): Promise<OfficerFetch<VerificationData>> {
+  return officerFetch<VerificationData>(
+    accessToken,
+    `/api/complaints/${complaintId}/verification`,
+    { method: 'POST', body: { action } },
+  );
+}
+
+/* ---------- Public live map (Day 5) ---------- */
+
+export interface PublicMapComplaint {
+  id: string;
+  category: string;
+  status: ComplaintStatus;
+  latitude: number;
+  longitude: number;
+  area_label: string | null;
+  created_at: string;
+}
+
+export type PublicMapFetch =
+  | { ok: true; complaints: PublicMapComplaint[] }
+  | { ok: false; reason: 'pending' | 'unavailable'; message?: string };
+
+/** GET /api/map/complaints — the privacy-safe public feed
+    (location + category + status only, migration 006's view).
+    No token: this is the public map. */
+export async function fetchPublicMap(): Promise<PublicMapFetch> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/map/complaints`);
+    if (!response.ok) {
+      let message: string | undefined;
+      try {
+        const body = (await response.json()) as { message?: string };
+        message = body.message;
+      } catch {
+        message = undefined;
+      }
+      return {
+        ok: false,
+        reason: response.status === 503 ? 'pending' : 'unavailable',
+        message,
+      };
+    }
+    const data = (await response.json()) as {
+      complaints: PublicMapComplaint[];
+    };
+    return { ok: true, complaints: data.complaints };
+  } catch {
+    return { ok: false, reason: 'unavailable' };
+  }
+}
+
+/* ---------- Admin console + analytics (Days 6-8) ---------- */
+
+export interface AdminOverviewData {
+  totals: {
+    complaints: number;
+    active: number;
+    resolvedAwaitingVerification: number;
+    verified: number;
+    closed: number;
+  };
+  byStatus: Record<string, number>;
+  byDepartment: {
+    department: string;
+    total: number;
+    active: number;
+    resolved: number;
+  }[];
+  byCategory: { category: string; total: number }[];
+  averageResolutionHours: number | null;
+  hotspots: { area: string; total: number }[];
+  recent: {
+    id: string;
+    title: string;
+    category: string;
+    department: string;
+    status: ComplaintStatus;
+    area_label: string | null;
+    created_at: string;
+  }[];
+}
+
+export interface AdminUserData {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  role: 'citizen' | 'officer' | 'admin';
+  department: string | null;
+  created_at: string;
+}
+
+export function fetchAdminOverview(
+  accessToken: string,
+): Promise<OfficerFetch<AdminOverviewData>> {
+  return officerFetch<AdminOverviewData>(accessToken, '/api/admin/overview');
+}
+
+export function fetchAdminUsers(
+  accessToken: string,
+): Promise<OfficerFetch<{ users: AdminUserData[] }>> {
+  return officerFetch<{ users: AdminUserData[] }>(
+    accessToken,
+    '/api/admin/users',
+  );
+}
+
+export function createAdminUser(
+  accessToken: string,
+  body: {
+    email: string;
+    password: string;
+    role: 'citizen' | 'officer' | 'admin';
+    department?: string;
+  },
+): Promise<OfficerFetch<{ user: AdminUserData }>> {
+  return officerFetch<{ user: AdminUserData }>(accessToken, '/api/admin/users', {
+    method: 'POST',
+    body,
+  });
+}
+
+export function updateAdminUser(
+  accessToken: string,
+  userId: string,
+  body: {
+    role: 'citizen' | 'officer' | 'admin';
+    department?: string | null;
+  },
+): Promise<OfficerFetch<{ user: AdminUserData }>> {
+  return officerFetch<{ user: AdminUserData }>(
+    accessToken,
+    `/api/admin/users/${userId}`,
+    { method: 'PATCH', body },
+  );
+}

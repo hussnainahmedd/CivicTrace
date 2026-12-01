@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
 import { getComplaint, getComplaintPhotoUrl } from '../../services/complaints';
+import { verifyComplaint } from '../../services/api';
 import {
   CATEGORY_LABELS,
   LIFECYCLE_STEPS,
@@ -80,6 +81,12 @@ export default function ComplaintDetailPage() {
   );
   const [complaint, setComplaint] = useState<Complaint | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState<'confirm' | 'dispute' | null>(
+    null,
+  );
+  const [confirmDispute, setConfirmDispute] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user || !id) return;
@@ -119,6 +126,37 @@ export default function ComplaintDetailPage() {
   async function handleSignOut() {
     await signOut();
     navigate('/login', { replace: true });
+  }
+
+  async function handleVerify(action: 'confirm' | 'dispute') {
+    if (!complaint || !accessToken || verifyBusy) return;
+    setVerifyBusy(action);
+    setVerifyError(null);
+    const result = await verifyComplaint(accessToken, complaint.id, action);
+    setVerifyBusy(null);
+    if (result.ok) {
+      setComplaint({ ...complaint, status: result.data.status });
+      setConfirmDispute(false);
+      setVerifyNotice(
+        action === 'confirm'
+          ? 'Verified — thank you. This report is now closed with your confirmation on record.'
+          : 'Reopened — the department can see this report again, with your dispute on the timeline.',
+      );
+      return;
+    }
+    if (result.reason === 'conflict') {
+      const fresh = await getComplaint(complaint.id);
+      if (fresh.complaint) setComplaint(fresh.complaint);
+      setVerifyError(
+        result.message ??
+          'This complaint changed while you were deciding — its current state is shown now.',
+      );
+      return;
+    }
+    setVerifyError(
+      result.message ??
+        'Your verdict could not be saved — please try again in a moment.',
+    );
   }
 
   const meta = complaint ? STATUS_META[complaint.status] : null;
@@ -240,14 +278,95 @@ export default function ComplaintDetailPage() {
               </motion.p>
             )}
 
+            {verifyNotice && (
+              <motion.p
+                variants={riseVariants}
+                role="status"
+                className="mt-5 rounded-2xl bg-brand-tint px-4 py-3 text-sm font-medium leading-relaxed text-brand-dark"
+              >
+                {verifyNotice}
+              </motion.p>
+            )}
+
             {complaint.status === 'resolved' && (
+              <motion.section
+                variants={riseVariants}
+                aria-label="Verify the fix"
+                className="mt-5 rounded-2xl border border-brand/30 bg-brand-tint/60 p-5 sm:p-6"
+              >
+                <h2 className="text-base font-extrabold tracking-tight text-ink">
+                  The department marked this resolved
+                </h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                  Your verdict closes the loop. Confirm the fix is
+                  real, or send the report back if the work isn't
+                  done — either way, it goes on the public timeline.
+                </p>
+                {verifyError && (
+                  <p role="alert" className="mt-3 text-sm font-medium text-status-red">
+                    {verifyError}
+                  </p>
+                )}
+                {confirmDispute ? (
+                  <div className="mt-4 rounded-xl border border-line bg-white p-4">
+                    <p className="text-sm leading-relaxed text-ink">
+                      Send this back to {complaint.department}? The
+                      report reopens in their queue, and your dispute
+                      is recorded on the timeline.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        disabled={verifyBusy !== null}
+                        onClick={() => void handleVerify('dispute')}
+                        className="rounded-xl bg-status-red px-4 py-2.5 text-sm font-bold text-white transition-all hover:brightness-110 active:scale-[0.97] disabled:opacity-50"
+                      >
+                        {verifyBusy === 'dispute'
+                          ? 'Reopening…'
+                          : 'Yes, still not fixed'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={verifyBusy !== null}
+                        onClick={() => setConfirmDispute(false)}
+                        className="rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink transition-all hover:border-muted/50 active:scale-[0.97] disabled:opacity-50"
+                      >
+                        Go back
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 flex flex-wrap gap-2.5">
+                    <button
+                      type="button"
+                      disabled={verifyBusy !== null}
+                      onClick={() => void handleVerify('confirm')}
+                      className="rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white shadow-[0_12px_24px_-10px_rgb(8_126_120/0.7)] transition-all hover:bg-brand-dark active:scale-[0.97] disabled:opacity-50"
+                    >
+                      {verifyBusy === 'confirm'
+                        ? 'Confirming…'
+                        : '✓ Confirm resolved'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={verifyBusy !== null}
+                      onClick={() => setConfirmDispute(true)}
+                      className="rounded-xl border border-status-red/40 bg-white px-5 py-3 text-sm font-bold text-status-red transition-all hover:bg-[#f7e3e2] active:scale-[0.97] disabled:opacity-50"
+                    >
+                      Still not fixed
+                    </button>
+                  </div>
+                )}
+              </motion.section>
+            )}
+
+            {complaint.status === 'verified' && !verifyNotice && (
               <motion.p
                 variants={riseVariants}
                 className="mt-5 rounded-2xl bg-brand-tint px-4 py-3 text-sm leading-relaxed text-brand-dark"
               >
-                The department marked this resolved. Your verification
-                — confirming the fix is real — is the next step we
-                build; when it lands, it happens right here.
+                Verified by you — this report is closed, with the
+                full timeline preserved below.
               </motion.p>
             )}
 

@@ -11,6 +11,8 @@ import {
   PlatformPage,
 } from './pages/public/PublicPages';
 import LoginPage from './pages/public/LoginPage';
+import MapPage from './pages/public/MapPage';
+import AdminPage from './pages/admin/AdminPage';
 import DashboardPage from './pages/citizen/DashboardPage';
 import ReportPage from './pages/citizen/ReportPage';
 import ComplaintDetailPage from './pages/citizen/ComplaintDetailPage';
@@ -47,7 +49,9 @@ export default function App() {
         <Route path="/departments" element={<DepartmentsPage />} />
         <Route path="/ai" element={<AiPage />} />
         <Route path="/faq" element={<FaqPage />} />
+        <Route path="/map" element={<MapPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/admin" element={<AdminPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/report" element={<ReportPage />} />
         <Route path="/complaints/:id" element={<ComplaintDetailPage />} />

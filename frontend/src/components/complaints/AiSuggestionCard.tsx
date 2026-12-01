@@ -344,7 +344,20 @@ export default function AiSuggestionCard({
             </div>
           )}
 
+          {!suggestion && analysis.decision?.outcome === 'uncertain' && (
+            <div className="mt-4 rounded-xl bg-[#fbf3df] px-4 py-3">
+              <p className="text-sm font-bold text-status-amber">
+                Too close to call — no suggestion
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-status-amber/90">
+                {analysis.decision.reason} Your report stays exactly
+                as you filed it.
+              </p>
+            </div>
+          )}
+
           {!suggestion &&
+            analysis.decision?.outcome !== 'uncertain' &&
             (analysis.roadDamage.count > 0 ||
               analysis.litter.count > 0) && (
               <p className="mt-4 text-sm leading-relaxed text-muted">

@@ -1819,6 +1819,11 @@ const EXPLORE_PAGES = [
     title: 'FAQ',
     text: 'Straight answers, including what CivicTrace is and what it is not.',
   },
+  {
+    to: '/map',
+    title: 'Live map',
+    text: 'Every report as a pin on the real Islamabad map — location and status only.',
+  },
 ] as const;
 
 function ExplorePages() {
@@ -1828,7 +1833,7 @@ function ExplorePages() {
         <EditorialHead eyebrow="Explore CivicTrace">
           One platform.
           <br />
-          <Serif>Six clear pages.</Serif>
+          <Serif>Seven clear pages.</Serif>
         </EditorialHead>
         <Reveal delay={0.1}>
           <p className="max-w-sm text-base leading-relaxed text-muted">
@@ -1950,6 +1955,7 @@ export function SiteFooter() {
             <li><Link className="transition-colors hover:text-white" to="/departments">Departments</Link></li>
             <li><Link className="transition-colors hover:text-white" to="/ai">The AI</Link></li>
             <li><Link className="transition-colors hover:text-white" to="/faq">FAQ</Link></li>
+            <li><Link className="transition-colors hover:text-white" to="/map">Live map</Link></li>
             <li><Link className="transition-colors hover:text-white" to="/login">Log in</Link></li>
             <li><Link className="transition-colors hover:text-white" to="/login">Sign up</Link></li>
           </ul>

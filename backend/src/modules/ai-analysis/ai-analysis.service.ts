@@ -262,31 +262,65 @@ export class AiAnalysisService {
     return (await response.json()) as AiServiceResponse;
   }
 
-  /** Detections -> one suggestion (or none). The strongest detection
-      across both models wins; below 0.35 confidence neither model
-      saw anything clearly enough to suggest from. */
+  /** Detections -> one suggestion (or none). Decision layer
+      (2026-12-01): a suggestion needs the winning model at ≥ 0.35
+      AND a clear margin — when the other model also fired at
+      ≥ 0.30 within 10 points, the call is too close to make, so
+      no suggestion is stored and the officer decides. A lone
+      winner is labelled by strength (strong ≥ 0.60, otherwise
+      moderate) so the card never oversells a borderline read. */
   private buildAnalysis(raw: AiServiceResponse): AiAnalysis {
     const roadDamage = this.normalizeModel(raw.road_damage, 'road_damage');
     const litter = this.normalizeModel(raw.litter, 'litter');
 
-    let suggestion: AiSuggestion | null = null;
     const roadTop = roadDamage.top_confidence ?? 0;
     const litterTop = litter.top_confidence ?? 0;
-    if (roadTop >= SUGGESTION_MIN_CONFIDENCE && roadTop >= litterTop) {
-      const top = roadDamage.detections[0];
-      suggestion = {
-        category: 'road_damage',
-        department: 'Roads & Infrastructure',
-        confidence: roadTop,
-        reason: `Road damage spotted: ${top.display} at ${Math.round(roadTop * 100)}% confidence.`,
+    const winnerIsRoad = roadTop >= litterTop;
+    const winnerTop = winnerIsRoad ? roadTop : litterTop;
+    const otherTop = winnerIsRoad ? litterTop : roadTop;
+    const margin = winnerTop - otherTop;
+
+    let suggestion: AiSuggestion | null = null;
+    let decision: AiAnalysis['decision'];
+
+    if (winnerTop >= SUGGESTION_MIN_CONFIDENCE && otherTop >= 0.3 && margin < 0.1) {
+      decision = {
+        outcome: 'uncertain',
+        reason: `Both models fired too closely to call — road damage ${Math.round(roadTop * 100)}%, litter ${Math.round(litterTop * 100)}%. No suggestion is made; the officer decides.`,
       };
-    } else if (litterTop >= SUGGESTION_MIN_CONFIDENCE) {
-      const top = litter.detections[0];
-      suggestion = {
-        category: 'litter',
-        department: 'Waste Management',
-        confidence: litterTop,
-        reason: `Litter spotted: ${top.display} at ${Math.round(litterTop * 100)}% confidence.`,
+    } else if (winnerTop >= SUGGESTION_MIN_CONFIDENCE) {
+      const strength = winnerTop >= 0.6 ? 'strong signal' : 'moderate signal';
+      if (winnerIsRoad) {
+        const top = roadDamage.detections[0];
+        suggestion = {
+          category: 'road_damage',
+          department: 'Roads & Infrastructure',
+          confidence: roadTop,
+          reason: `Road damage spotted: ${top.display} at ${Math.round(roadTop * 100)}% confidence (${strength}).`,
+        };
+      } else {
+        const top = litter.detections[0];
+        suggestion = {
+          category: 'litter',
+          department: 'Waste Management',
+          confidence: litterTop,
+          reason: `Litter spotted: ${top.display} at ${Math.round(litterTop * 100)}% confidence (${strength}).`,
+        };
+      }
+      decision = {
+        outcome: 'suggested',
+        reason:
+          otherTop > 0
+            ? `The winning model cleared the ${Math.round(SUGGESTION_MIN_CONFIDENCE * 100)}% bar with a ${Math.round(margin * 100)}-point margin over the other model.`
+            : `Only one model fired, clearing the ${Math.round(SUGGESTION_MIN_CONFIDENCE * 100)}% bar — a single-model signal, so the officer's check matters.`,
+      };
+    } else {
+      decision = {
+        outcome: 'none',
+        reason:
+          winnerTop >= 0.3
+            ? `The best match was ${Math.round(winnerTop * 100)}% — below the ${Math.round(SUGGESTION_MIN_CONFIDENCE * 100)}% bar for a suggestion.`
+            : 'Neither model saw anything clearly enough to suggest from.',
       };
     }
 
@@ -295,6 +329,7 @@ export class AiAnalysisService {
       roadDamage,
       litter,
       suggestion,
+      decision,
     };
   }
 

@@ -67,10 +67,13 @@ export default function DashboardPage() {
     void fetchMyProfile(accessToken).then((profile) => {
       if (cancelled || !profile?.role) return;
       setRole(profile.role);
-      // Officers work from their department queue, not the citizen
-      // dashboard — send them straight there after sign-in.
+      // Officers work from their department queue, admins from
+      // the console — send each straight there after sign-in.
       if (profile.role === 'officer') {
         navigate('/officer', { replace: true });
+      }
+      if (profile.role === 'admin') {
+        navigate('/admin', { replace: true });
       }
     });
     return () => {
@@ -348,18 +351,36 @@ export default function DashboardPage() {
                 waits here for your verdict — confirm the fix, or reopen
                 it if the work isn't real.
               </p>
+              {dataState === 'ready' && stats.awaiting > 0 && (
+                <ul className="mt-4 space-y-2">
+                  {complaints
+                    .filter((c) => c.status === 'resolved')
+                    .slice(0, 3)
+                    .map((c) => (
+                      <li key={c.id}>
+                        <Link
+                          to={`/complaints/${c.id}`}
+                          className="flex items-center justify-between gap-3 rounded-xl bg-brand-tint px-3.5 py-2.5 text-sm font-semibold text-brand-dark transition-colors hover:bg-brand-tint/70"
+                        >
+                          <span className="min-w-0 truncate">{c.title}</span>
+                          <span aria-hidden>Verify →</span>
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              )}
             </section>
 
             <Link
-              to="/#feed"
+              to="/map"
               className="group flex items-center justify-between rounded-2xl border border-line bg-white px-6 py-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] transition-colors hover:border-brand/40"
             >
               <div>
                 <p className="text-sm font-extrabold text-ink">
-                  The city feed
+                  The live map
                 </p>
                 <p className="mt-0.5 text-xs text-muted">
-                  What Islamabad is reporting right now
+                  Every report as a pin — location and status only
                 </p>
               </div>
               <span className="font-bold text-brand transition-transform group-hover:translate-x-1">

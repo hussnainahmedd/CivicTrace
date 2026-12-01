@@ -90,24 +90,37 @@ build days below leave a wide buffer for fixes, polish and demo prep.
   first); queue rows link to it. No new migration. Photo previews stay
   storage-limited until officer read access is granted — the backend
   requests a signed URL and the page says plainly when storage refuses.
-- [ ] **Day 4 — 2026-11-19 · Citizen verification**
+- [x] **Day 4 — built 2026-12-01 · Citizen verification**
   On the tracking page, a Resolved complaint gets two honest buttons:
-  "Yes, it's fixed" (→ Verified) and "Not fixed" (→ Reopened, back in
+  "Confirm resolved" (→ Verified) and "Still not fixed" (→ Reopened, back in
   the department queue). The dashboard's verification card counts them.
-- [ ] **Day 5 — 2026-11-20 · Live map page**
+  _Built 2026-12-01:_ `POST /api/complaints/:id/verification` proves
+  ownership + Resolved status (409 otherwise); the dashboard card
+  lists awaiting reports with Verify links. No new migration.
+- [x] **Day 5 — built 2026-12-01 · Live map page**
   Every complaint as a pin on the real Islamabad map, filterable by
   category and status. Privacy-safe public feed: location + category +
   status only, never who reported it.
-- [ ] **Day 6 — 2026-11-21 · Admin console**
+  _Built 2026-12-01:_ `/map` + `GET /api/map/complaints` over
+  migration 006's `public_complaint_map` view (safe columns only);
+  the page states honestly until the owner runs migration 006.
+- [x] **Day 6 — built 2026-12-01 · Admin console**
   The cross-department control view: all complaints, all departments,
   platform totals — real data only.
-- [ ] **Day 7 — 2026-11-22 · User management**
+  _Built 2026-12-01:_ `/admin` + `GET /api/admin/overview` under
+  migration 004's admin RLS; admins route to `/admin` after sign-in.
+- [x] **Day 7 — built 2026-12-01 · User management**
   Admin creates officer accounts and assigns roles + departments
   (backend uses the service role, admin-gated; this is what fills the
   queues built on Day 1).
-- [ ] **Day 8 — 2026-11-23 · Analytics**
+  _Built 2026-12-01:_ `/api/admin/users` (list/create/assign) with
+  real-time validated forms; endpoints answer 503 until the owner
+  sets `SUPABASE_SERVICE_ROLE_KEY` on the backend's Render env.
+- [x] **Day 8 — built 2026-12-01 · Analytics**
   Reports per department and category, resolution times, hotspot
   areas — computed from real rows only.
+  _Built 2026-12-01:_ inside the admin console — department/category
+  bars, average time-to-resolved from status history, hotspot areas.
 
 ## Parked (owner's call, not scheduled)
 

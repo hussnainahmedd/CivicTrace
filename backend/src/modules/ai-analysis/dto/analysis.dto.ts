@@ -37,6 +37,18 @@ export interface AiAnalysis {
   roadDamage: AiModelAnalysis;
   litter: AiModelAnalysis;
   suggestion: AiSuggestion | null;
+  /**
+   * How the suggestion was decided (2026-12-01 decision layer):
+   * 'suggested' — one model cleared the bar with a clear margin;
+   * 'uncertain' — both models fired too closely to call, so no
+   * suggestion is made and the officer decides; 'none' — nothing
+   * cleared the bar. Optional so analyses stored before this
+   * field existed still render.
+   */
+  decision?: {
+    outcome: 'suggested' | 'uncertain' | 'none';
+    reason: string;
+  };
 }
 
 export interface AnalyzeResult {
