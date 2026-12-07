@@ -7,7 +7,14 @@ import LogoMark from './Logo';
   the login page keeps its own animated variant. `light` renders
   for dark surfaces.
 */
-export default function Brand({ light = false }: { light?: boolean }) {
+export default function Brand({
+  light = false,
+  tagline = true,
+}: {
+  light?: boolean;
+  /** Hide the "Islamabad · Civic Intelligence" line (tight spaces, e.g. the admin sidebar). */
+  tagline?: boolean;
+}) {
   return (
     <div className="flex items-center gap-3">
       <LogoMark size={38} className="shrink-0" />
@@ -19,9 +26,11 @@ export default function Brand({ light = false }: { light?: boolean }) {
         >
           CIVIC<span className="text-brand">TRACE</span>
         </p>
-        <p className={`eyebrow ${light ? 'text-white/60' : 'text-muted'}`}>
-          Islamabad · Civic Intelligence
-        </p>
+        {tagline && (
+          <p className={`eyebrow ${light ? 'text-white/60' : 'text-muted'}`}>
+            Islamabad · Civic Intelligence
+          </p>
+        )}
       </div>
     </div>
   );

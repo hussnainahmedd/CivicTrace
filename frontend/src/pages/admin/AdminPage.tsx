@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
@@ -38,6 +38,16 @@ import LogoMark from '../../components/common/Logo';
   reference, credited in the footer and README. All data flow,
   guards and honest states are unchanged from the 2026-12-01
   build.
+
+  Audit fixes 2026-12-07 (owner reported "many bugs"; each was
+  reproduced in a scripted browser run before fixing): the
+  sidebar highlight now follows the scrolled section; success /
+  error banners scroll into view when they appear off-screen;
+  the mobile drawer closes on Escape and manages focus; a
+  non-admin gets a standalone "Administrators only" page with
+  no admin shell around it; the unavailable state has Try again
+  / Sign in again actions instead of a dead end; the sidebar
+  brand drops its tagline so it does not wrap.
 */
 
 const riseVariants: Variants = {
@@ -156,6 +166,16 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>('overview');
+  // Re-fetch trigger for the "Try again" button on the unavailable state.
+  const [retryTick, setRetryTick] = useState(0);
+  // Feedback banners live at the top of the page; when one appears
+  // while the admin is scrolled down at the users table, bring it
+  // into view instead of leaving the confirmation off-screen.
+  const feedbackRef = useRef<HTMLDivElement | null>(null);
+  // Mobile drawer focus management.
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const hamburgerRef = useRef<HTMLButtonElement | null>(null);
+  const returnFocusRef = useRef<Element | null>(null);
 
   // Create-user form (real-time validation, same rules as sign-up)
   const [email, setEmail] = useState('');
@@ -173,7 +193,14 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    if (!accessToken) return;
+    // No token after the session has finished loading (demo mode, or
+    // an expired session the client could not refresh) — the page
+    // would otherwise sit on the loading skeleton forever, because
+    // no fetch can run without a token.
+    if (!accessToken) {
+      if (!loading) setState('unavailable');
+      return;
+    }
     let cancelled = false;
     void (async () => {
       const result = await fetchAdminOverview(accessToken);
@@ -199,7 +226,70 @@ export default function AdminPage() {
     return () => {
       cancelled = true;
     };
-  }, [accessToken]);
+  }, [accessToken, loading, retryTick]);
+
+  // Scroll-spy: the sidebar highlight follows the section actually
+  // in view, not just the last nav link clicked. The last section
+  // wins when the page is scrolled to the bottom (its top can never
+  // reach the band, because there is no content below it).
+  useEffect(() => {
+    if (state !== 'ready') return;
+    const ids: SectionId[] = ['overview', 'analytics', 'reports', 'users'];
+    const onScroll = () => {
+      const atBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 8;
+      if (atBottom) {
+        setActiveSection('users');
+        return;
+      }
+      let current: SectionId = 'overview';
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 120) current = id;
+      }
+      setActiveSection(current);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [state]);
+
+  // Mobile drawer: Escape closes it, and focus moves into the
+  // drawer when it opens and back to the trigger when it closes.
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    returnFocusRef.current = document.activeElement;
+    drawerRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      // Focus back where it was; if that element is gone (or was
+      // the body, e.g. a mouse click opened the drawer), land on the
+      // hamburger so keyboard users are not left without a focus target.
+      const back = returnFocusRef.current;
+      if (back instanceof HTMLElement && document.contains(back) && back !== document.body) {
+        back.focus();
+      } else {
+        hamburgerRef.current?.focus();
+      }
+    };
+  }, [sidebarOpen]);
+
+  // Bring a fresh success/error banner into view when it appears
+  // off-screen (e.g. after creating an account at the users table).
+  useEffect(() => {
+    if (!notice && !error) return;
+    const el = feedbackRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [notice, error]);
 
   if (loading) {
     return (
@@ -210,6 +300,33 @@ export default function AdminPage() {
   }
 
   if (!user) return <Navigate to="/login" replace />;
+
+  // A non-admin never sees the admin shell: no sidebar, no topbar,
+  // and no "Administrator" label under their email — just the closed
+  // door and the way back to their own dashboard.
+  if (state === 'forbidden') {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-paper px-5 py-12 text-center">
+        <div className="w-fit opacity-90">
+          <LogoMark size={52} />
+        </div>
+        <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">
+          Administrators only
+        </h2>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+          Your account doesn't carry the admin role, so the console stays
+          closed. Officers work from their department queue; citizens from
+          their dashboard.
+        </p>
+        <Link
+          to="/dashboard"
+          className="mt-6 inline-block rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97]"
+        >
+          Back to your dashboard
+        </Link>
+      </div>
+    );
+  }
 
   async function handleSignOut() {
     await signOut();
@@ -292,7 +409,7 @@ export default function AdminPage() {
   const sidebarBody = (
     <>
       <div className="border-b border-white/10 px-5 pb-5 pt-6">
-        <Brand light />
+        <Brand light tagline={false} />
       </div>
       <nav aria-label="Admin sections" className="flex-1 overflow-y-auto px-3 py-4">
         <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">
@@ -380,13 +497,22 @@ export default function AdminPage() {
 
       {/* Mobile sidebar drawer */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-label="Admin navigation">
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation"
+        >
           <button
             aria-label="Close navigation"
             onClick={() => setSidebarOpen(false)}
             className="absolute inset-0 bg-ink/60"
           />
-          <aside className="absolute inset-y-0 left-0 flex w-64 flex-col bg-ink">
+          <aside
+            ref={drawerRef}
+            tabIndex={-1}
+            className="absolute inset-y-0 left-0 flex w-64 flex-col bg-ink focus:outline-none"
+          >
             {sidebarBody}
           </aside>
         </div>
@@ -398,8 +524,10 @@ export default function AdminPage() {
           <div className="flex h-[64px] items-center gap-3 px-5 sm:px-8">
             <button
               type="button"
+              ref={hamburgerRef}
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation"
+              aria-expanded={sidebarOpen}
               className="rounded-lg border border-line bg-white p-2 text-ink lg:hidden"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
@@ -434,24 +562,26 @@ export default function AdminPage() {
           animate="show"
           className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8"
         >
-          {notice && (
-            <motion.p
-              variants={riseVariants}
-              role="status"
-              className="rounded-2xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand-dark"
-            >
-              {notice}
-            </motion.p>
-          )}
-          {error && (
-            <motion.p
-              variants={riseVariants}
-              role="alert"
-              className="mt-4 rounded-2xl bg-[#f7e3e2] px-4 py-3 text-sm font-medium text-status-red"
-            >
-              {error}
-            </motion.p>
-          )}
+          <div ref={feedbackRef}>
+            {notice && (
+              <motion.p
+                variants={riseVariants}
+                role="status"
+                className="rounded-2xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand-dark"
+              >
+                {notice}
+              </motion.p>
+            )}
+            {error && (
+              <motion.p
+                variants={riseVariants}
+                role="alert"
+                className="mt-4 rounded-2xl bg-[#f7e3e2] px-4 py-3 text-sm font-medium text-status-red"
+              >
+                {error}
+              </motion.p>
+            )}
+          </div>
 
           {state === 'loading' && (
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden>
@@ -459,28 +589,6 @@ export default function AdminPage() {
                 <div key={i} className="h-28 animate-pulse rounded-2xl bg-line/50" />
               ))}
             </div>
-          )}
-
-          {state === 'forbidden' && (
-            <motion.div variants={riseVariants} className="mt-12 text-center">
-              <div className="mx-auto w-fit opacity-90">
-                <LogoMark size={52} />
-              </div>
-              <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">
-                Administrators only
-              </h2>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-                Your account doesn't carry the admin role, so the
-                console stays closed. Officers work from their
-                department queue; citizens from their dashboard.
-              </p>
-              <Link
-                to="/dashboard"
-                className="mt-6 inline-block rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97]"
-              >
-                Back to your dashboard
-              </Link>
-            </motion.div>
           )}
 
           {state === 'unavailable' && (
@@ -492,6 +600,26 @@ export default function AdminPage() {
                 The backend didn't answer — it may be waking up. Try
                 again in a moment.
               </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setState('loading');
+                    setUsersPending(null);
+                    setRetryTick((t) => t + 1);
+                  }}
+                  className="rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97]"
+                >
+                  Try again
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  className="rounded-xl border border-line bg-white px-5 py-3 text-sm font-semibold text-ink transition-all hover:border-muted/50 active:scale-[0.97]"
+                >
+                  Sign in again
+                </button>
+              </div>
             </motion.div>
           )}
 
