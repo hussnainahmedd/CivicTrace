@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
@@ -28,6 +28,16 @@ import LogoMark from '../../components/common/Logo';
   role on the backend; until the owner sets it, that section
   shows the backend's honest "not switched on yet" message
   instead of pretending accounts can be created.
+
+  Shell redesign 2026-12-07: the page is now a real admin
+  console in the TailAdmin language — dark ink sidebar with
+  section nav, a topbar, KPI stat cards and data tables —
+  ported into CivicTrace's own tokens (ink sidebar, teal accent,
+  paper content). No TailAdmin code is vendored; the layout
+  vocabulary (sidebar + topbar + cards + tables) is the
+  reference, credited in the footer and README. All data flow,
+  guards and honest states are unchanged from the 2026-12-01
+  build.
 */
 
 const riseVariants: Variants = {
@@ -45,6 +55,74 @@ const staggerVariants: Variants = {
 };
 
 type Role = AdminUserData['role'];
+
+type SectionId = 'overview' | 'analytics' | 'reports' | 'users';
+
+const NAV_ITEMS: {
+  id: SectionId;
+  label: string;
+  icon: ReactElement;
+}[] = [
+  {
+    id: 'overview',
+    label: 'Overview',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'analytics',
+    label: 'Analytics',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'reports',
+    label: 'Reports',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 5.25a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 5.25a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'users',
+    label: 'User management',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+      </svg>
+    ),
+  },
+];
+
+const STAT_ICONS: Record<string, ReactElement> = {
+  'Total reports': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+    </svg>
+  ),
+  'Active now': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+    </svg>
+  ),
+  'Awaiting citizen verification': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+  ),
+  'Verified by citizens': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
+    </svg>
+  ),
+};
 
 function formatDate(iso: string): string {
   return new Intl.DateTimeFormat('en-GB', {
@@ -76,6 +154,8 @@ export default function AdminPage() {
   const [usersPending, setUsersPending] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<SectionId>('overview');
 
   // Create-user form (real-time validation, same rules as sign-up)
   const [email, setEmail] = useState('');
@@ -206,480 +286,645 @@ export default function AdminPage() {
     ...(overview?.byCategory.map((c) => c.total) ?? [1]),
   );
 
-  return (
-    <div className="min-h-screen bg-paper">
-      <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/85 backdrop-blur-md">
-        <div className="mx-auto flex h-[68px] w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-          <Link to="/" aria-label="CivicTrace home">
-            <Brand />
-          </Link>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-muted md:block">
-              {user.label}
-            </span>
-            <button
-              onClick={handleSignOut}
-              className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink transition-all hover:border-muted/50 active:scale-[0.97]"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
+  const activeLabel =
+    NAV_ITEMS.find((item) => item.id === activeSection)?.label ?? 'Overview';
 
-      <motion.main
-        variants={staggerVariants}
-        initial="hidden"
-        animate="show"
-        className="mx-auto w-full max-w-6xl px-5 py-9 sm:px-8 lg:py-11"
-      >
-        <motion.div variants={riseVariants}>
-          <p className="eyebrow flex items-center gap-2.5 text-brand">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
-            Admin console
-          </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-            Every department, one view
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-            Platform totals, analytics and user management — computed
-            from real complaint rows, never invented.
-          </p>
-        </motion.div>
-
-        {notice && (
-          <motion.p
-            variants={riseVariants}
-            role="status"
-            className="mt-5 rounded-2xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand-dark"
-          >
-            {notice}
-          </motion.p>
-        )}
-        {error && (
-          <motion.p
-            variants={riseVariants}
-            role="alert"
-            className="mt-5 rounded-2xl bg-[#f7e3e2] px-4 py-3 text-sm font-medium text-status-red"
-          >
-            {error}
-          </motion.p>
-        )}
-
-        {state === 'loading' && (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden>
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-28 animate-pulse rounded-2xl bg-line/50" />
-            ))}
-          </div>
-        )}
-
-        {state === 'forbidden' && (
-          <motion.div variants={riseVariants} className="mt-12 text-center">
-            <div className="mx-auto w-fit opacity-90">
-              <LogoMark size={52} />
-            </div>
-            <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">
-              Administrators only
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-              Your account doesn't carry the admin role, so the
-              console stays closed. Officers work from their
-              department queue; citizens from their dashboard.
-            </p>
-            <Link
-              to="/dashboard"
-              className="mt-6 inline-block rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97]"
-            >
-              Back to your dashboard
-            </Link>
-          </motion.div>
-        )}
-
-        {state === 'unavailable' && (
-          <motion.div variants={riseVariants} className="mt-12 text-center">
-            <h2 className="text-2xl font-extrabold tracking-tight text-ink">
-              The console can't be read right now
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-              The backend didn't answer — it may be waking up. Try
-              again in a moment.
-            </p>
-          </motion.div>
-        )}
-
-        {state === 'ready' && overview && (
-          <>
-            <motion.section
-              variants={riseVariants}
-              aria-label="Platform totals"
-              className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-            >
-              {[
-                { label: 'Total reports', value: overview.totals.complaints },
-                { label: 'Active now', value: overview.totals.active },
-                {
-                  label: 'Awaiting citizen verification',
-                  value: overview.totals.resolvedAwaitingVerification,
-                },
-                { label: 'Verified by citizens', value: overview.totals.verified },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]"
+  const sidebarBody = (
+    <>
+      <div className="border-b border-white/10 px-5 pb-5 pt-6">
+        <Brand light />
+      </div>
+      <nav aria-label="Admin sections" className="flex-1 overflow-y-auto px-3 py-4">
+        <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">
+          Console
+        </p>
+        <ul className="space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const active = item.id === activeSection;
+            return (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  aria-current={active ? 'true' : undefined}
+                  onClick={() => {
+                    setActiveSection(item.id);
+                    setSidebarOpen(false);
+                  }}
+                  className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+                    active
+                      ? 'bg-brand text-white'
+                      : 'text-white/65 hover:bg-white/10 hover:text-white'
+                  }`}
                 >
-                  <p className="text-4xl font-extrabold tracking-tight text-ink">
-                    {stat.value}
-                  </p>
-                  <p className="mt-1 text-sm font-medium text-muted">
-                    {stat.label}
-                  </p>
-                </div>
-              ))}
-            </motion.section>
+                  <span aria-hidden>{item.icon}</span>
+                  {item.label}
+                  {item.id === 'users' && users.length > 0 && (
+                    <span className="ml-auto rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold text-white/85">
+                      {users.length}
+                    </span>
+                  )}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="px-3 pb-2 pt-6 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">
+          Platform
+        </p>
+        <ul className="space-y-1">
+          <li>
+            <Link
+              to="/map"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/65 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.853c0-.622-.504-1.125-1.125-1.125H18c-.621 0-1.125.504-1.125 1.125v4.072M6 4.853c0-.622.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v4.072M3 3.375C3 2.839 3.504 2.25 4.125 2.25h2.25C6.996 2.25 7.5 2.839 7.5 3.375v17.25c0 .536-.504 1.125-1.125 1.125H4.125C3.504 21.75 3 21.161 3 20.625V3.375z" />
+              </svg>
+              Live map
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/65 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" />
+              </svg>
+              Public site
+            </Link>
+          </li>
+        </ul>
+      </nav>
+      <div className="border-t border-white/10 p-4">
+        <p className="truncate text-sm font-semibold text-white">
+          {user.label}
+        </p>
+        <p className="text-xs text-white/50">Administrator</p>
+        <button
+          onClick={handleSignOut}
+          className="mt-3 w-full rounded-xl border border-white/20 px-3 py-2 text-sm font-semibold text-white/85 transition-colors hover:border-white/40 hover:text-white active:scale-[0.98]"
+        >
+          Sign out
+        </button>
+      </div>
+    </>
+  );
 
-            <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+  return (
+    <div className="min-h-screen bg-paper lg:flex">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-ink lg:flex">
+        {sidebarBody}
+      </aside>
+
+      {/* Mobile sidebar drawer */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-label="Admin navigation">
+          <button
+            aria-label="Close navigation"
+            onClick={() => setSidebarOpen(false)}
+            className="absolute inset-0 bg-ink/60"
+          />
+          <aside className="absolute inset-y-0 left-0 flex w-64 flex-col bg-ink">
+            {sidebarBody}
+          </aside>
+        </div>
+      )}
+
+      <div className="min-w-0 flex-1">
+        {/* Topbar */}
+        <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/90 backdrop-blur-md">
+          <div className="flex h-[64px] items-center gap-3 px-5 sm:px-8">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+              className="rounded-lg border border-line bg-white p-2 text-ink lg:hidden"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+                <path strokeLinecap="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+              </svg>
+            </button>
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-extrabold tracking-tight text-ink">
+                {activeLabel}
+              </h1>
+              <p className="hidden text-xs text-muted sm:block">
+                Admin console · Every department, one view
+              </p>
+            </div>
+            <div className="ml-auto flex items-center gap-3">
+              <span className="hidden truncate text-sm text-muted md:block">
+                {user.label}
+              </span>
+              <button
+                onClick={handleSignOut}
+                className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink transition-all hover:border-muted/50 active:scale-[0.97]"
+              >
+                Sign out
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <motion.main
+          variants={staggerVariants}
+          initial="hidden"
+          animate="show"
+          className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8"
+        >
+          {notice && (
+            <motion.p
+              variants={riseVariants}
+              role="status"
+              className="rounded-2xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand-dark"
+            >
+              {notice}
+            </motion.p>
+          )}
+          {error && (
+            <motion.p
+              variants={riseVariants}
+              role="alert"
+              className="mt-4 rounded-2xl bg-[#f7e3e2] px-4 py-3 text-sm font-medium text-status-red"
+            >
+              {error}
+            </motion.p>
+          )}
+
+          {state === 'loading' && (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden>
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-28 animate-pulse rounded-2xl bg-line/50" />
+              ))}
+            </div>
+          )}
+
+          {state === 'forbidden' && (
+            <motion.div variants={riseVariants} className="mt-12 text-center">
+              <div className="mx-auto w-fit opacity-90">
+                <LogoMark size={52} />
+              </div>
+              <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">
+                Administrators only
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+                Your account doesn't carry the admin role, so the
+                console stays closed. Officers work from their
+                department queue; citizens from their dashboard.
+              </p>
+              <Link
+                to="/dashboard"
+                className="mt-6 inline-block rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97]"
+              >
+                Back to your dashboard
+              </Link>
+            </motion.div>
+          )}
+
+          {state === 'unavailable' && (
+            <motion.div variants={riseVariants} className="mt-12 text-center">
+              <h2 className="text-2xl font-extrabold tracking-tight text-ink">
+                The console can't be read right now
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+                The backend didn't answer — it may be waking up. Try
+                again in a moment.
+              </p>
+            </motion.div>
+          )}
+
+          {state === 'ready' && overview && (
+            <>
               <motion.section
                 variants={riseVariants}
-                aria-label="Reports by department"
-                className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+                id="overview"
+                aria-label="Platform totals"
+                className="grid scroll-mt-24 gap-4 sm:grid-cols-2 lg:grid-cols-4"
               >
-                <h2 className="text-base font-extrabold tracking-tight text-ink">
-                  Reports by department
-                </h2>
-                <ul className="mt-4 space-y-3">
-                  {overview.byDepartment.map((dept) => (
-                    <li key={dept.department}>
-                      <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="font-semibold text-ink">
-                          {dept.department}
-                        </span>
-                        <span className="text-muted">
-                          {dept.total} total · {dept.active} active ·{' '}
-                          {dept.resolved} resolved
-                        </span>
-                      </div>
-                      <div className="mt-1.5 flex">
-                        <Bar value={dept.total} max={maxDepartment} />
-                      </div>
-                    </li>
-                  ))}
-                  {overview.byDepartment.length === 0 && (
-                    <li className="text-sm text-muted">
-                      No reports filed yet.
-                    </li>
-                  )}
-                </ul>
+                {[
+                  { label: 'Total reports', value: overview.totals.complaints },
+                  { label: 'Active now', value: overview.totals.active },
+                  {
+                    label: 'Awaiting citizen verification',
+                    value: overview.totals.resolvedAwaitingVerification,
+                  },
+                  { label: 'Verified by citizens', value: overview.totals.verified },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-tint text-brand-dark">
+                        {STAT_ICONS[stat.label]}
+                      </span>
+                    </div>
+                    <p className="mt-4 text-4xl font-extrabold tracking-tight text-ink">
+                      {stat.value}
+                    </p>
+                    <p className="mt-1 text-sm font-medium text-muted">
+                      {stat.label}
+                    </p>
+                  </div>
+                ))}
               </motion.section>
 
-              <motion.section
-                variants={riseVariants}
-                aria-label="Analytics"
-                className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
-              >
-                <h2 className="text-base font-extrabold tracking-tight text-ink">
-                  Analytics
-                </h2>
-                <dl className="mt-4 space-y-3 text-sm">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <dt className="font-medium text-muted">
-                      Average time to resolved
-                    </dt>
-                    <dd className="font-bold text-ink">
-                      {overview.averageResolutionHours === null
-                        ? '—'
-                        : `${overview.averageResolutionHours} hours`}
-                    </dd>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <dt className="font-medium text-muted">Closed reports</dt>
-                    <dd className="font-bold text-ink">
-                      {overview.totals.closed}
-                    </dd>
-                  </div>
-                </dl>
-                <h3 className="mt-5 text-sm font-extrabold tracking-tight text-ink">
-                  By category
-                </h3>
-                <ul className="mt-3 space-y-3">
-                  {overview.byCategory.map((cat) => (
-                    <li key={cat.category}>
-                      <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="font-semibold text-ink">
-                          {CATEGORY_LABELS[cat.category] ?? cat.category}
-                        </span>
-                        <span className="text-muted">{cat.total}</span>
-                      </div>
-                      <div className="mt-1.5 flex">
-                        <Bar value={cat.total} max={maxCategory} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                <h3 className="mt-5 text-sm font-extrabold tracking-tight text-ink">
-                  Hotspot areas
-                </h3>
-                {overview.hotspots.length > 0 ? (
-                  <ul className="mt-2 space-y-1.5 text-sm text-muted">
-                    {overview.hotspots.map((spot) => (
-                      <li key={spot.area} className="flex justify-between gap-3">
-                        <span>{spot.area}</span>
-                        <span className="font-semibold text-ink">
-                          {spot.total} reports
-                        </span>
+              <div id="analytics" className="mt-6 grid scroll-mt-24 items-start gap-6 lg:grid-cols-2">
+                <motion.section
+                  variants={riseVariants}
+                  aria-label="Reports by department"
+                  className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+                >
+                  <h2 className="text-base font-extrabold tracking-tight text-ink">
+                    Reports by department
+                  </h2>
+                  <ul className="mt-4 space-y-3">
+                    {overview.byDepartment.map((dept) => (
+                      <li key={dept.department}>
+                        <div className="flex items-baseline justify-between gap-3 text-sm">
+                          <span className="font-semibold text-ink">
+                            {dept.department}
+                          </span>
+                          <span className="text-muted">
+                            {dept.total} total · {dept.active} active ·{' '}
+                            {dept.resolved} resolved
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex">
+                          <Bar value={dept.total} max={maxDepartment} />
+                        </div>
                       </li>
                     ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-sm text-muted">
-                    No area has reports yet.
-                  </p>
-                )}
-              </motion.section>
-            </div>
-
-            <motion.section
-              variants={riseVariants}
-              aria-label="Recent reports"
-              className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
-            >
-              <h2 className="text-base font-extrabold tracking-tight text-ink">
-                Recent reports across departments
-              </h2>
-              <ul className="mt-4 divide-y divide-line/80">
-                {overview.recent.map((row) => (
-                  <li
-                    key={row.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink">
-                        {row.title}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {CATEGORY_LABELS[row.category] ?? row.category} ·{' '}
-                        {row.department}
-                        {row.area_label ? ` · ${row.area_label}` : ''} ·{' '}
-                        {formatDate(row.created_at)}
-                      </p>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${STATUS_META[row.status].chip}`}
-                    >
-                      {STATUS_META[row.status].label}
-                    </span>
-                  </li>
-                ))}
-                {overview.recent.length === 0 && (
-                  <li className="py-3 text-sm text-muted">
-                    No reports filed yet.
-                  </li>
-                )}
-              </ul>
-            </motion.section>
-
-            <motion.section
-              variants={riseVariants}
-              aria-label="User management"
-              className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
-            >
-              <h2 className="text-base font-extrabold tracking-tight text-ink">
-                User management
-              </h2>
-              {usersPending ? (
-                <p className="mt-3 rounded-xl bg-[#fbf3df] px-4 py-3 text-sm leading-relaxed text-status-amber">
-                  {usersPending}
-                </p>
-              ) : (
-                <>
-                  <form
-                    className="mt-4 grid gap-4 rounded-2xl bg-paper p-4 sm:grid-cols-2"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void handleCreate();
-                    }}
-                  >
-                    <label className="block">
-                      <span className="text-xs font-bold uppercase tracking-wide text-muted">
-                        Email
-                      </span>
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="officer@example.com"
-                        className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
-                      />
-                      {emailError && (
-                        <span role="alert" className="mt-1 block text-xs font-medium text-status-red">
-                          {emailError}
-                        </span>
-                      )}
-                    </label>
-                    <label className="block">
-                      <span className="text-xs font-bold uppercase tracking-wide text-muted">
-                        Temporary password
-                      </span>
-                      <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
-                      />
-                      <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
-                        {PASSWORD_RULES.map((rule) => (
-                          <span
-                            key={rule.label}
-                            className={
-                              rule.test(password)
-                                ? 'font-semibold text-brand-dark'
-                                : 'text-muted'
-                            }
-                          >
-                            {rule.test(password) ? '✓' : '○'} {rule.label}
-                          </span>
-                        ))}
-                      </span>
-                    </label>
-                    <label className="block">
-                      <span className="text-xs font-bold uppercase tracking-wide text-muted">
-                        Role
-                      </span>
-                      <select
-                        value={role}
-                        onChange={(e) => setRole(e.target.value as Role)}
-                        className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
-                      >
-                        <option value="officer">Officer</option>
-                        <option value="admin">Admin</option>
-                        <option value="citizen">Citizen</option>
-                      </select>
-                    </label>
-                    <label className="block">
-                      <span className="text-xs font-bold uppercase tracking-wide text-muted">
-                        Department
-                      </span>
-                      <select
-                        value={department}
-                        disabled={role !== 'officer'}
-                        onChange={(e) => setDepartment(e.target.value)}
-                        className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-50"
-                      >
-                        {DEPARTMENTS.map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <div className="sm:col-span-2">
-                      <button
-                        type="submit"
-                        disabled={!formValid || creating}
-                        className="rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition-all hover:bg-brand-dark active:scale-[0.97] disabled:opacity-50"
-                      >
-                        {creating ? 'Creating…' : 'Create account'}
-                      </button>
-                    </div>
-                  </form>
-
-                  <ul className="mt-5 divide-y divide-line/80">
-                    {users.map((target) => {
-                      const draft = drafts[target.id] ?? {
-                        role: target.role,
-                        department: target.department ?? DEPARTMENTS[0],
-                      };
-                      const changed =
-                        draft.role !== target.role ||
-                        (draft.role === 'officer' &&
-                          draft.department !== target.department);
-                      return (
-                        <li
-                          key={target.id}
-                          className="flex flex-wrap items-center gap-3 py-3.5"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-ink">
-                              {target.email ?? target.full_name ?? target.id}
-                            </p>
-                            <p className="text-xs text-muted">
-                              {target.role}
-                              {target.department
-                                ? ` · ${target.department}`
-                                : ''}{' '}
-                              · joined {formatDate(target.created_at)}
-                            </p>
-                          </div>
-                          <select
-                            aria-label={`Role for ${target.email ?? 'user'}`}
-                            value={draft.role}
-                            onChange={(e) =>
-                              setDrafts((prev) => ({
-                                ...prev,
-                                [target.id]: {
-                                  ...draft,
-                                  role: e.target.value as Role,
-                                },
-                              }))
-                            }
-                            className="rounded-lg border border-line bg-white px-2.5 py-2 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
-                          >
-                            <option value="citizen">Citizen</option>
-                            <option value="officer">Officer</option>
-                            <option value="admin">Admin</option>
-                          </select>
-                          <select
-                            aria-label={`Department for ${target.email ?? 'user'}`}
-                            value={draft.department}
-                            disabled={draft.role !== 'officer'}
-                            onChange={(e) =>
-                              setDrafts((prev) => ({
-                                ...prev,
-                                [target.id]: {
-                                  ...draft,
-                                  department: e.target.value,
-                                },
-                              }))
-                            }
-                            className="max-w-[220px] rounded-lg border border-line bg-white px-2.5 py-2 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-50"
-                          >
-                            {DEPARTMENTS.map((d) => (
-                              <option key={d} value={d}>
-                                {d}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            disabled={!changed || savingId === target.id}
-                            onClick={() => void handleSaveUser(target)}
-                            className="rounded-lg bg-ink px-3.5 py-2 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97] disabled:opacity-40"
-                          >
-                            {savingId === target.id ? 'Saving…' : 'Save'}
-                          </button>
-                        </li>
-                      );
-                    })}
-                    {users.length === 0 && (
-                      <li className="py-3 text-sm text-muted">
-                        No profiles yet.
+                    {overview.byDepartment.length === 0 && (
+                      <li className="text-sm text-muted">
+                        No reports filed yet.
                       </li>
                     )}
                   </ul>
-                </>
-              )}
-            </motion.section>
-          </>
-        )}
+                </motion.section>
 
-        <motion.p
-          variants={riseVariants}
-          className="mt-8 text-center text-xs text-muted"
-        >
-          CivicTrace · Demonstration platform — every number above is
-          computed from real rows.
-        </motion.p>
-      </motion.main>
+                <motion.section
+                  variants={riseVariants}
+                  aria-label="Analytics"
+                  className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+                >
+                  <h2 className="text-base font-extrabold tracking-tight text-ink">
+                    Analytics
+                  </h2>
+                  <dl className="mt-4 space-y-3 text-sm">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="font-medium text-muted">
+                        Average time to resolved
+                      </dt>
+                      <dd className="font-bold text-ink">
+                        {overview.averageResolutionHours === null
+                          ? '—'
+                          : `${overview.averageResolutionHours} hours`}
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="font-medium text-muted">Closed reports</dt>
+                      <dd className="font-bold text-ink">
+                        {overview.totals.closed}
+                      </dd>
+                    </div>
+                  </dl>
+                  <h3 className="mt-5 text-sm font-extrabold tracking-tight text-ink">
+                    By category
+                  </h3>
+                  <ul className="mt-3 space-y-3">
+                    {overview.byCategory.map((cat) => (
+                      <li key={cat.category}>
+                        <div className="flex items-baseline justify-between gap-3 text-sm">
+                          <span className="font-semibold text-ink">
+                            {CATEGORY_LABELS[cat.category] ?? cat.category}
+                          </span>
+                          <span className="text-muted">{cat.total}</span>
+                        </div>
+                        <div className="mt-1.5 flex">
+                          <Bar value={cat.total} max={maxCategory} />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <h3 className="mt-5 text-sm font-extrabold tracking-tight text-ink">
+                    Hotspot areas
+                  </h3>
+                  {overview.hotspots.length > 0 ? (
+                    <ul className="mt-2 space-y-1.5 text-sm text-muted">
+                      {overview.hotspots.map((spot) => (
+                        <li key={spot.area} className="flex justify-between gap-3">
+                          <span>{spot.area}</span>
+                          <span className="font-semibold text-ink">
+                            {spot.total} reports
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-sm text-muted">
+                      No area has reports yet.
+                    </p>
+                  )}
+                </motion.section>
+              </div>
+
+              <motion.section
+                variants={riseVariants}
+                id="reports"
+                aria-label="Recent reports"
+                className="mt-6 scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5 sm:px-6">
+                  <h2 className="text-base font-extrabold tracking-tight text-ink">
+                    Reports across departments
+                  </h2>
+                  <p className="text-xs font-medium text-muted">
+                    Latest {overview.recent.length} reports
+                  </p>
+                </div>
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-y border-line bg-paper/70 text-[11px] font-bold uppercase tracking-wide text-muted">
+                        <th scope="col" className="px-5 py-3 sm:px-6">Report</th>
+                        <th scope="col" className="px-3 py-3">Category</th>
+                        <th scope="col" className="px-3 py-3">Department</th>
+                        <th scope="col" className="px-3 py-3">Area</th>
+                        <th scope="col" className="px-3 py-3">Date</th>
+                        <th scope="col" className="px-5 py-3 text-right sm:px-6">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line/80">
+                      {overview.recent.map((row) => (
+                        <tr key={row.id} className="transition-colors hover:bg-paper/60">
+                          <td className="max-w-[260px] px-5 py-3.5 font-semibold text-ink sm:px-6">
+                            <span className="block truncate">{row.title}</span>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3.5 text-muted">
+                            {CATEGORY_LABELS[row.category] ?? row.category}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3.5 text-muted">
+                            {row.department}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3.5 text-muted">
+                            {row.area_label ?? '—'}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3.5 text-muted">
+                            {formatDate(row.created_at)}
+                          </td>
+                          <td className="px-5 py-3.5 text-right sm:px-6">
+                            <span
+                              className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${STATUS_META[row.status].chip}`}
+                            >
+                              {STATUS_META[row.status].label}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                      {overview.recent.length === 0 && (
+                        <tr>
+                          <td colSpan={6} className="px-5 py-4 text-sm text-muted sm:px-6">
+                            No reports filed yet.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </motion.section>
+
+              <motion.section
+                variants={riseVariants}
+                id="users"
+                aria-label="User management"
+                className="mt-6 scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-base font-extrabold tracking-tight text-ink">
+                    User management
+                  </h2>
+                  <p className="text-xs font-medium text-muted">
+                    {users.length} {users.length === 1 ? 'account' : 'accounts'}
+                  </p>
+                </div>
+                {usersPending ? (
+                  <p className="mt-4 rounded-xl bg-[#fbf3df] px-4 py-3 text-sm leading-relaxed text-status-amber">
+                    {usersPending}
+                  </p>
+                ) : (
+                  <>
+                    <form
+                      className="mt-4 grid gap-4 rounded-2xl bg-paper p-4 sm:grid-cols-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleCreate();
+                      }}
+                    >
+                      <label className="block">
+                        <span className="text-xs font-bold uppercase tracking-wide text-muted">
+                          Email
+                        </span>
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="officer@example.com"
+                          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                        />
+                        {emailError && (
+                          <span role="alert" className="mt-1 block text-xs font-medium text-status-red">
+                            {emailError}
+                          </span>
+                        )}
+                      </label>
+                      <label className="block">
+                        <span className="text-xs font-bold uppercase tracking-wide text-muted">
+                          Temporary password
+                        </span>
+                        <input
+                          type="password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                        />
+                        <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
+                          {PASSWORD_RULES.map((rule) => (
+                            <span
+                              key={rule.label}
+                              className={
+                                rule.test(password)
+                                  ? 'font-semibold text-brand-dark'
+                                  : 'text-muted'
+                              }
+                            >
+                              {rule.test(password) ? '✓' : '○'} {rule.label}
+                            </span>
+                          ))}
+                        </span>
+                      </label>
+                      <label className="block">
+                        <span className="text-xs font-bold uppercase tracking-wide text-muted">
+                          Role
+                        </span>
+                        <select
+                          value={role}
+                          onChange={(e) => setRole(e.target.value as Role)}
+                          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                        >
+                          <option value="officer">Officer</option>
+                          <option value="admin">Admin</option>
+                          <option value="citizen">Citizen</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="text-xs font-bold uppercase tracking-wide text-muted">
+                          Department
+                        </span>
+                        <select
+                          value={department}
+                          disabled={role !== 'officer'}
+                          onChange={(e) => setDepartment(e.target.value)}
+                          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-50"
+                        >
+                          {DEPARTMENTS.map((d) => (
+                            <option key={d} value={d}>
+                              {d}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <div className="sm:col-span-2">
+                        <button
+                          type="submit"
+                          disabled={!formValid || creating}
+                          className="rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition-all hover:bg-brand-dark active:scale-[0.97] disabled:opacity-50"
+                        >
+                          {creating ? 'Creating…' : 'Create account'}
+                        </button>
+                      </div>
+                    </form>
+
+                    <div className="mt-5 overflow-x-auto">
+                      <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+                        <thead>
+                          <tr className="border-y border-line bg-paper/70 text-[11px] font-bold uppercase tracking-wide text-muted">
+                            <th scope="col" className="px-3 py-3">User</th>
+                            <th scope="col" className="px-3 py-3">Role</th>
+                            <th scope="col" className="px-3 py-3">Department</th>
+                            <th scope="col" className="px-3 py-3 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line/80">
+                          {users.map((target) => {
+                            const draft = drafts[target.id] ?? {
+                              role: target.role,
+                              department: target.department ?? DEPARTMENTS[0],
+                            };
+                            const changed =
+                              draft.role !== target.role ||
+                              (draft.role === 'officer' &&
+                                draft.department !== target.department);
+                            return (
+                              <tr key={target.id} className="transition-colors hover:bg-paper/60">
+                                <td className="min-w-[220px] px-3 py-3.5">
+                                  <p className="truncate font-semibold text-ink">
+                                    {target.email ?? target.full_name ?? target.id}
+                                  </p>
+                                  <p className="text-xs text-muted">
+                                    {target.role}
+                                    {target.department
+                                      ? ` · ${target.department}`
+                                      : ''}{' '}
+                                    · joined {formatDate(target.created_at)}
+                                  </p>
+                                </td>
+                                <td className="px-3 py-3.5">
+                                  <select
+                                    aria-label={`Role for ${target.email ?? 'user'}`}
+                                    value={draft.role}
+                                    onChange={(e) =>
+                                      setDrafts((prev) => ({
+                                        ...prev,
+                                        [target.id]: {
+                                          ...draft,
+                                          role: e.target.value as Role,
+                                        },
+                                      }))
+                                    }
+                                    className="rounded-lg border border-line bg-white px-2.5 py-2 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                                  >
+                                    <option value="citizen">Citizen</option>
+                                    <option value="officer">Officer</option>
+                                    <option value="admin">Admin</option>
+                                  </select>
+                                </td>
+                                <td className="px-3 py-3.5">
+                                  <select
+                                    aria-label={`Department for ${target.email ?? 'user'}`}
+                                    value={draft.department}
+                                    disabled={draft.role !== 'officer'}
+                                    onChange={(e) =>
+                                      setDrafts((prev) => ({
+                                        ...prev,
+                                        [target.id]: {
+                                          ...draft,
+                                          department: e.target.value,
+                                        },
+                                      }))
+                                    }
+                                    className="w-full max-w-[220px] rounded-lg border border-line bg-white px-2.5 py-2 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-50"
+                                  >
+                                    {DEPARTMENTS.map((d) => (
+                                      <option key={d} value={d}>
+                                        {d}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </td>
+                                <td className="px-3 py-3.5 text-right">
+                                  <button
+                                    type="button"
+                                    disabled={!changed || savingId === target.id}
+                                    onClick={() => void handleSaveUser(target)}
+                                    className="rounded-lg bg-ink px-3.5 py-2 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97] disabled:opacity-40"
+                                  >
+                                    {savingId === target.id ? 'Saving…' : 'Save'}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          {users.length === 0 && (
+                            <tr>
+                              <td colSpan={4} className="px-3 py-4 text-sm text-muted">
+                                No profiles yet.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+              </motion.section>
+            </>
+          )}
+
+          <motion.p
+            variants={riseVariants}
+            className="mt-8 text-center text-xs leading-relaxed text-muted"
+          >
+            CivicTrace · Demonstration platform — every number above is
+            computed from real rows.
+            <br />
+            Admin shell inspired by TailAdmin, the free React admin
+            dashboard template (MIT).
+          </motion.p>
+        </motion.main>
+      </div>
     </div>
   );
 }
