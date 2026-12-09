@@ -247,12 +247,12 @@ export default function ComplaintDetailPage() {
                   {complaint.title}
                 </h1>
                 <span
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${meta.chip}`}
+                  className={`shrink-0 rounded-full px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wide ${meta.chip}`}
                 >
                   {meta.label}
                 </span>
               </div>
-              <p className="mt-2 text-sm text-muted">
+              <p className="mt-2 font-mono text-sm text-muted">
                 {CATEGORY_LABELS[complaint.category] ?? complaint.category}
                 {' · '}
                 {complaint.department}

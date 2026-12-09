@@ -231,7 +231,7 @@ export default function ReportPage() {
           <p className="eyebrow text-brand">File a complaint</p>
           <h1 className="mt-2 text-balance text-4xl font-extrabold tracking-tight text-ink">
             Report it where it{' '}
-            <span className="font-display font-medium italic text-brand">
+            <span className="font-display font-bold text-brand">
               happened.
             </span>
           </h1>

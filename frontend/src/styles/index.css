@@ -1,13 +1,19 @@
 @import "tailwindcss";
 
 /*
-  CivicTrace design tokens — from the approved design concept:
-  warm off-white paper, deep navy ink, teal primary, amber/red status only.
+  CivicTrace design tokens — hand-built civic console, not a SaaS
+  template: warm off-white paper, deep navy ink, teal primary,
+  amber/red status only. Three typefaces, each with a job:
+  Bricolage Grotesque (poster display), Public Sans (civic body),
+  JetBrains Mono (labels, stats, coordinates, timestamps).
 */
 @theme {
-  --font-sans: "Inter", ui-sans-system, system-ui, -apple-system, "Segoe UI",
-    Roboto, sans-serif;
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Public Sans", "Inter", ui-sans-system, system-ui,
+    -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bricolage Grotesque", "Public Sans", "Arial Black",
+    sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo,
+    Consolas, monospace;
 
   --color-paper: #f6f8f6;
   --color-ink: #172b3a;
@@ -33,12 +39,48 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Small-caps eyebrow label used across the identity */
+/* Page titles are poster type: Bricolage Grotesque, set in one place
+   so every h1 on the site — hero, login, dashboard, queue, admin,
+   report, tracking — speaks with the same civic voice. */
+h1 {
+  font-family: var(--font-display);
+}
+
+/* Small-caps eyebrow label used across the identity — set in
+   monospace, like a filed form's printed label, not a marketing
+   tagline. */
 .eyebrow {
+  font-family: var(--font-mono);
   font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Ticket stamp — a small bordered mono tag for honest labels
+   ("SIMULATED", sector codes). Slightly rotated, like a rubber
+   stamp pressed onto the page by hand. */
+.ct-stamp {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  padding: 2px 7px;
+  transform: rotate(-1.2deg);
+}
+
+/* Map-grid texture — faint survey-sheet grid lines for hero and
+   header bands, so flat colour reads as a map sheet rather than a
+   generated gradient. */
+.ct-grid-bg {
+  background-image:
+    linear-gradient(rgb(8 126 120 / 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(8 126 120 / 0.055) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 /* Visible focus state for keyboard users (accessibility) */

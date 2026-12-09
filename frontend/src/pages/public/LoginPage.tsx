@@ -268,7 +268,7 @@ export default function LoginPage() {
             </p>
             <h1 className="mt-3 text-[2rem] font-extrabold leading-[1.05] tracking-tight text-ink">
               Sign in to{' '}
-              <span className="font-display font-medium italic tracking-normal text-brand">
+              <span className="font-display font-bold text-brand">
                 CivicTrace
               </span>
             </h1>
@@ -395,7 +395,7 @@ export default function LoginPage() {
           <p className="eyebrow text-white/70">The platform</p>
           <p className="mt-2 text-xl font-bold leading-snug">
             Make Islamabad better,{' '}
-            <span className="font-display font-medium italic tracking-normal text-[#5ec4bb]">
+            <span className="font-display font-bold text-[#5ec4bb]">
               together.
             </span>
           </p>

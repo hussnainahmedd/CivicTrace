@@ -442,7 +442,7 @@ export default function AdminPage() {
         <div className="w-fit opacity-90">
           <LogoMark size={52} />
         </div>
-        <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">
+        <h2 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-ink">
           Administrators only
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
@@ -785,7 +785,7 @@ export default function AdminPage() {
 
           {state === 'unavailable' && (
             <motion.div variants={riseVariants} className="mt-12 text-center">
-              <h2 className="text-2xl font-extrabold tracking-tight text-ink">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink">
                 The console can't be read right now
               </h2>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
@@ -841,7 +841,7 @@ export default function AdminPage() {
                         {STAT_ICONS[stat.label]}
                       </span>
                     </div>
-                    <p className="mt-4 text-4xl font-extrabold tracking-tight text-ink">
+                    <p className="mt-4 font-mono text-4xl font-extrabold tracking-tight text-ink">
                       {stat.value}
                     </p>
                     <p className="mt-1 text-sm font-medium text-muted">

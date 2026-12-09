@@ -45,8 +45,8 @@ const MiniMapCard = lazy(
   bento with live mini-UIs, a console mockup that tilts flat as
   you scroll, rolling counters over a giant backdrop word, an FAQ
   accordion and a giant footer wordmark. Everything is re-skinned
-  to CivicTrace's light identity (paper, ink, teal, Fraunces
-  italics) and re-implemented in React + Framer Motion — Lumen's
+  to CivicTrace's light identity (paper, ink, teal, Bricolage
+  poster type) and re-implemented in React + Framer Motion — Lumen's
   Three.js hero is replaced by what v3 established as ours: the
   live Islamabad map, full-bleed.
   Honest-data rules unchanged: no invented statistics, partners or
@@ -106,7 +106,7 @@ function LineReveal({ children, delay = 0 }: { children: ReactNode; delay?: numb
 
 export function Serif({ children }: { children: ReactNode }) {
   return (
-    <span className="font-display font-medium italic tracking-normal text-brand">
+    <span className="font-display font-bold text-brand">
       {children}
     </span>
   );
@@ -128,7 +128,7 @@ export function EditorialHead({
         {eyebrow}
       </p>
       <h2
-        className={`mt-3 text-balance text-4xl font-extrabold leading-[1.04] tracking-tight sm:text-5xl ${
+        className={`mt-3 font-display text-balance text-4xl font-extrabold leading-[1.04] tracking-tight sm:text-5xl ${
           dark ? 'text-white' : 'text-ink'
         }`}
       >
@@ -327,7 +327,7 @@ function Hero() {
   const signedIn = !loading && !!user;
 
   return (
-    <section className="relative flex min-h-svh flex-col overflow-hidden">
+    <section className="relative flex min-h-svh flex-col overflow-hidden ct-grid-bg">
       {/* The map is the hero — full bleed, no card */}
       <div className="hero-map absolute inset-0">
         <Suspense
@@ -388,7 +388,7 @@ function Hero() {
             <LineReveal delay={0.25}>Make Islamabad</LineReveal>
             <LineReveal delay={0.37}>
               better,{' '}
-              <span className="font-display font-medium italic tracking-normal text-brand">
+              <span className="font-display font-bold text-brand">
                 together.
               </span>
             </LineReveal>
@@ -513,7 +513,7 @@ function FillWord({
   return (
     <motion.span
       style={{ opacity }}
-      className={em ? 'font-display font-medium italic tracking-normal text-brand' : undefined}
+      className={em ? 'font-display font-bold text-brand' : undefined}
     >
       {children}{' '}
     </motion.span>
@@ -543,7 +543,7 @@ function Statement() {
             ? STATEMENT_WORDS.map((w, i) => (
                 <span
                   key={i}
-                  className={w.em ? 'font-display font-medium italic tracking-normal text-brand' : undefined}
+                  className={w.em ? 'font-display font-bold text-brand' : undefined}
                 >
                   {w.t}{' '}
                 </span>
@@ -690,8 +690,11 @@ export function LiveFeed() {
               </AnimatePresence>
             </ul>
             <p className="border-t border-line bg-paper/70 px-5 py-3 text-[11px] leading-relaxed text-muted">
-              Demonstration feed — these reports are simulated. Real
-              reports appear here once citizens start filing.
+              <span className="ct-stamp mr-2 align-middle text-status-amber">
+                Simulated
+              </span>
+              Demonstration feed — real reports appear here once citizens
+              start filing.
             </p>
           </div>
         </Reveal>
@@ -846,7 +849,7 @@ export function StorySection() {
             {STORY_STAGES.map((stage) => (
               <div key={stage.n}>
                 <p className="text-sm font-bold text-brand">{stage.n}</p>
-                <h3 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
+                <h3 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-ink">
                   {stage.title}
                 </h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-muted">{stage.text}</p>
@@ -882,7 +885,7 @@ export function StorySection() {
                     <p className="text-sm font-bold tracking-wide text-brand">
                       {stage.n} / {['Report', 'Track', 'Verify'][active]}
                     </p>
-                    <h3 className="mt-3 text-4xl font-extrabold leading-[1.02] tracking-tight text-ink sm:text-5xl">
+                    <h3 className="mt-3 font-display text-4xl font-extrabold leading-[1.02] tracking-tight text-ink sm:text-5xl">
                       {stage.title}
                     </h3>
                     <p className="mt-4 max-w-md text-base leading-relaxed text-muted">
@@ -1000,7 +1003,7 @@ export function Bento() {
     <section id="platform" className="mx-auto w-full max-w-6xl scroll-mt-24 px-5 py-24 sm:px-8 sm:py-28">
       <Reveal>
         <div className="mb-12 grid items-end gap-6 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
-          <h2 className="text-balance text-4xl font-extrabold leading-[1.04] tracking-tight text-ink sm:text-5xl">
+          <h2 className="font-display text-balance text-4xl font-extrabold leading-[1.04] tracking-tight text-ink sm:text-5xl">
             Everything between a photo and <Serif>a fixed street.</Serif>
           </h2>
           <p className="max-w-md text-base leading-relaxed text-muted lg:justify-self-end">
@@ -1182,7 +1185,7 @@ export function Bento() {
                 <p className="text-sm font-semibold text-ink">
                   Suggestion · Paper <span className="font-medium text-muted">(litter model)</span>
                 </p>
-                <p className="text-2xl font-extrabold tracking-tight text-ink">70%</p>
+                <p className="font-mono text-2xl font-extrabold tracking-tight text-ink">70%</p>
               </div>
               <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-line">
                 <motion.div
@@ -1236,7 +1239,7 @@ export function ConsoleSection() {
               <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
               The officer console
             </p>
-            <h2 className="mt-3 text-balance text-4xl font-extrabold leading-[1.04] tracking-tight text-ink sm:text-5xl">
+            <h2 className="mt-3 font-display text-balance text-4xl font-extrabold leading-[1.04] tracking-tight text-ink sm:text-5xl">
               One queue. <Serif>Your department only.</Serif>
             </h2>
             <p className="mx-auto mt-5 max-w-lg text-base leading-relaxed text-muted">
@@ -1311,7 +1314,7 @@ export function ConsoleSection() {
                   ].map(([label, value]) => (
                     <div key={label} className="rounded-xl border border-line bg-paper/60 px-4 py-3.5">
                       <p className="text-xs font-medium text-muted">{label}</p>
-                      <p className="mt-1 text-2xl font-extrabold tracking-tight text-ink">{value}</p>
+                      <p className="mt-1 font-mono text-2xl font-extrabold tracking-tight text-ink">{value}</p>
                     </div>
                   ))}
                 </div>
@@ -1437,7 +1440,7 @@ export function StatsBand() {
               i >= 2 ? 'max-lg:border-t max-lg:border-line' : ''
             }`}
           >
-            <p className="text-5xl font-extrabold tracking-tight text-ink sm:text-6xl">
+            <p className="font-mono text-5xl font-extrabold tracking-tight text-ink sm:text-6xl">
               <Counter to={stat.value} />
             </p>
             <p className="mt-2.5 max-w-[22ch] text-sm leading-relaxed text-muted">
@@ -1522,12 +1525,12 @@ function DetectionVisual() {
           <g>
             <rect x="52" y="140" width="128" height="86" fill="none" stroke="#2dd4bf" strokeWidth="2" strokeDasharray="7 5" rx="3" />
             <rect x="52" y="118" width="128" height="22" fill="#087e78" rx="3" />
-            <text x="60" y="133" fill="#ffffff" fontSize="11.5" fontWeight="700" fontFamily="Inter, sans-serif">
+            <text x="60" y="133" fill="#ffffff" fontSize="11.5" fontWeight="700" fontFamily="'Public Sans', sans-serif">
               Alligator crack · 0.87
             </text>
             <rect x="248" y="72" width="96" height="48" fill="none" stroke="#f0b35e" strokeWidth="2" strokeDasharray="7 5" rx="3" />
             <rect x="248" y="50" width="76" height="22" fill="#a96516" rx="3" />
-            <text x="256" y="65" fill="#ffffff" fontSize="11.5" fontWeight="700" fontFamily="Inter, sans-serif">
+            <text x="256" y="65" fill="#ffffff" fontSize="11.5" fontWeight="700" fontFamily="'Public Sans', sans-serif">
               Pothole · 0.81
             </text>
           </g>
@@ -1943,12 +1946,12 @@ export function CtaBand() {
           />
           <div className="relative flex flex-wrap items-end justify-between gap-10">
             <div>
-              <h2 className="text-[2.6rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
+              <h2 className="font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
                 Your street.
                 <br />
                 Your report.
                 <br />
-                <span className="font-display font-medium italic tracking-normal text-[#5ec4bb]">
+                <span className="font-display font-bold text-[#5ec4bb]">
                   Your verification.
                 </span>
               </h2>

@@ -318,7 +318,7 @@ export default function DashboardPage() {
               {dataState === 'loading' ? (
                 <div className="h-9 w-12 animate-pulse rounded-md bg-line/70" />
               ) : (
-                <p className="text-[2rem] font-extrabold leading-none text-ink">
+                <p className="text-[2rem] font-mono font-extrabold leading-none text-ink">
                   {dataState === 'unavailable' ? '—' : stat.value}
                 </p>
               )}
@@ -412,7 +412,7 @@ export default function DashboardPage() {
                           <p className="truncate text-sm font-bold text-ink">
                             {complaint.title}
                           </p>
-                          <p className="mt-0.5 truncate text-xs text-muted">
+                          <p className="mt-0.5 truncate font-mono text-xs text-muted">
                             {CATEGORY_LABELS[complaint.category] ??
                               complaint.category}
                             {' · '}
@@ -425,7 +425,7 @@ export default function DashboardPage() {
                           </p>
                         </div>
                         <span
-                          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${meta.chip}`}
+                          className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wide ${meta.chip}`}
                         >
                           {meta.label}
                         </span>
@@ -468,7 +468,7 @@ export default function DashboardPage() {
                 <h2 className="text-base font-extrabold tracking-tight text-ink">
                   Awaiting your verification
                 </h2>
-                <span className="text-2xl font-extrabold text-brand">
+                <span className="font-mono text-2xl font-extrabold text-brand">
                   {dataState === 'ready' ? stats.awaiting : '—'}
                 </span>
               </div>

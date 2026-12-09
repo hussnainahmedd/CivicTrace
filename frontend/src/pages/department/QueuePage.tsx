@@ -342,7 +342,7 @@ export default function QueuePage() {
                             <p className="truncate text-sm font-bold text-ink">
                               {complaint.title}
                             </p>
-                            <p className="mt-0.5 truncate text-xs text-muted">
+                            <p className="mt-0.5 truncate font-mono text-xs text-muted">
                               {CATEGORY_LABELS[complaint.category] ??
                                 complaint.category}
                               {complaint.area_label
@@ -353,7 +353,7 @@ export default function QueuePage() {
                             </p>
                           </div>
                           <span
-                            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${meta.chip}`}
+                            className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wide ${meta.chip}`}
                           >
                             {meta.label}
                           </span>
