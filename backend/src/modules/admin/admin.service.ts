@@ -52,6 +52,13 @@ export interface DeletedAdminUser {
   role: 'citizen' | 'officer' | 'admin';
   /** Reports filed by this account, removed with it by the cascade. */
   complaintsRemoved: number;
+  /** Photo files removed from the `complaint-photos` bucket with the account. */
+  photosRemoved: number;
+  /** Full bucket paths that could not be removed (reported, never fatal). */
+  photosFailed: string[];
+  /** True when the bucket folder listing failed, so files not tied to a
+   * complaint row may still remain in storage. */
+  photosListIncomplete: boolean;
 }
 
 const ACTIVE_STATUSES = new Set([
@@ -299,13 +306,122 @@ export class AdminService {
   }
 
   /**
+   * Turn a stored photo_url into a `complaint-photos` bucket path.
+   * photo_url normally stores the path itself (`<user-id>/<file>`);
+   * older rows may store a full signed URL, so the bucket segment is
+   * extracted from those instead. Returns null for anything that is
+   * not a bucket file (blank, or a URL with no bucket segment).
+   */
+  private storagePhotoPath(value: string | null): string | null {
+    if (!value) return null;
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (!trimmed.startsWith('http')) return trimmed;
+    const marker = '/complaint-photos/';
+    const idx = trimmed.indexOf(marker);
+    if (idx === -1) return null;
+    const path = trimmed.slice(idx + marker.length).split('?')[0];
+    if (!path) return null;
+    try {
+      return decodeURIComponent(path);
+    } catch {
+      return path;
+    }
+  }
+
+  /**
+   * Remove every photo file a user owns from the `complaint-photos`
+   * bucket, via the service-role storage client. Sources: the
+   * photo_url values on the user's complaint rows, plus a listing of
+   * the user's own folder (`<user-id>/...` per migration 003) to
+   * catch files no complaint row points at any more. This never
+   * throws and never blocks the account delete: a failed listing or
+   * a failed removal is reported back (photosFailed /
+   * photosListIncomplete) and the delete still completes. Files
+   * whose path is under the user's folder but no longer listed are
+   * already gone, so they need no removal call.
+   */
+  private async removeUserPhotos(
+    client: SupabaseClient,
+    userId: string,
+    complaintPhotoUrls: (string | null)[],
+  ): Promise<{
+    photosRemoved: number;
+    photosFailed: string[];
+    photosListIncomplete: boolean;
+  }> {
+    const fromComplaints = new Set<string>();
+    for (const url of complaintPhotoUrls) {
+      const path = this.storagePhotoPath(url);
+      if (path) fromComplaints.add(path);
+    }
+
+    let listed: Set<string> | null = null;
+    try {
+      const { data, error } = await client.storage
+        .from('complaint-photos')
+        .list(userId, { limit: 1000 });
+      if (!error) {
+        listed = new Set(
+          (data ?? [])
+            .filter(
+              (entry) =>
+                entry &&
+                typeof entry.name === 'string' &&
+                entry.name &&
+                // Folders list with metadata null; only files are removed.
+                (entry as { metadata?: unknown }).metadata !== null,
+            )
+            .map((entry) => `${userId}/${entry.name}`),
+        );
+      }
+    } catch {
+      listed = null;
+    }
+    const photosListIncomplete = listed === null;
+
+    const toRemove = new Set<string>();
+    if (listed) {
+      for (const path of listed) toRemove.add(path);
+      for (const path of fromComplaints) {
+        // A path under the user's own folder that is no longer listed
+        // is already gone — nothing to remove. A path outside the
+        // folder can't be verified by the listing, so try it anyway.
+        if (listed.has(path) || !path.startsWith(`${userId}/`)) {
+          toRemove.add(path);
+        }
+      }
+    } else {
+      for (const path of fromComplaints) toRemove.add(path);
+    }
+
+    const photosFailed: string[] = [];
+    let photosRemoved = 0;
+    await Promise.allSettled(
+      [...toRemove].map(async (path) => {
+        try {
+          const { error } = await client.storage
+            .from('complaint-photos')
+            .remove([path]);
+          if (error) photosFailed.push(path);
+          else photosRemoved += 1;
+        } catch {
+          photosFailed.push(path);
+        }
+      }),
+    );
+    return { photosRemoved, photosFailed, photosListIncomplete };
+  }
+
+  /**
    * Delete an account and everything filed under it. Deleting the
    * auth user cascade-deletes the profile row, the user's
    * complaints, and those complaints' history rows (migrations
    * 001/002/004) — so the counts are taken first and returned, so
    * the console can report honestly what went with the account.
-   * Storage files in `complaint-photos` are NOT removed by the
-   * database; they stay orphaned in the bucket.
+   * The user's photo files are removed from the `complaint-photos`
+   * bucket first (see removeUserPhotos); a storage failure never
+   * blocks the delete, it is reported in the returned counts.
    *
    * Guards: an admin can never delete their own account (403), and
    * the last remaining admin account cannot be deleted (409) —
@@ -350,13 +466,26 @@ export class AdminService {
       }
     }
 
-    const { count: complaintsRemoved, error: complaintsError } = await client
+    const {
+      data: complaintRows,
+      count: complaintsRemoved,
+      error: complaintsError,
+    } = await client
       .from('complaints')
-      .select('id', { count: 'exact', head: true })
+      .select('id, photo_url', { count: 'exact' })
       .eq('user_id', userId);
     if (complaintsError) {
       throw new InternalServerErrorException('The user could not be read.');
     }
+
+    // Photos first, while the complaint rows (and their paths) still
+    // exist. A storage failure never blocks the account delete — it
+    // is reported in the returned counts instead.
+    const photoCleanup = await this.removeUserPhotos(
+      client,
+      userId,
+      (complaintRows ?? []).map((row) => row.photo_url ?? null),
+    );
 
     const { error: deleteError } = await client.auth.admin.deleteUser(userId);
     if (deleteError) {
@@ -370,6 +499,9 @@ export class AdminService {
         email: target.email,
         role: target.role as DeletedAdminUser['role'],
         complaintsRemoved: complaintsRemoved ?? 0,
+        photosRemoved: photoCleanup.photosRemoved,
+        photosFailed: photoCleanup.photosFailed,
+        photosListIncomplete: photoCleanup.photosListIncomplete,
       },
     };
   }

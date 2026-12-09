@@ -53,11 +53,14 @@ import LogoMark from '../../components/common/Logo';
   Full CRUD 2026-12-09 (owner's direction): every user row now
   also has Delete, with the same inline confirm-first pattern
   as Reject/Duplicate on the officer detail page. Deleting
-  removes the account and all of its reports (the database
-  cascade); the backend refuses self-deletion and deleting the
+  removes the account, all of its reports (the database
+  cascade), and its photo files from the `complaint-photos`
+  bucket; the backend refuses self-deletion and deleting the
   last admin, and the signed-in admin's own row shows no Delete
   button at all. The success notice reports the backend's
-  removed-report count and scrolls into view via feedbackRef.
+  removed-report and removed-photo counts and scrolls into view
+  via feedbackRef; photos that could not be removed are named
+  in the notice instead of failing the delete.
 */
 
 const riseVariants: Variants = {
@@ -431,6 +434,11 @@ export default function AdminPage() {
         delete next[target.id];
         return next;
       });
+      // Photo paths are `<user-id>/<file>`; show file names only.
+      const photosRemoved = deleted.photosRemoved ?? 0;
+      const failedPhotoNames = (deleted.photosFailed ?? []).map(
+        (path) => path.split('/').pop() ?? path,
+      );
       setNotice(
         `Deleted ${deleted.email ?? 'the user'} (${deleted.role}). ${
           deleted.complaintsRemoved === 0
@@ -440,6 +448,22 @@ export default function AdminPage() {
               } filed by this account ${
                 deleted.complaintsRemoved === 1 ? 'was' : 'were'
               } removed with it.`
+        } ${
+          photosRemoved === 0 && failedPhotoNames.length === 0
+            ? 'They had no photos in storage.'
+            : `${photosRemoved} photo${
+                photosRemoved === 1 ? '' : 's'
+              } removed from storage.`
+        }${
+          failedPhotoNames.length > 0
+            ? ` ${failedPhotoNames.length} photo${
+                failedPhotoNames.length === 1 ? '' : 's'
+              } could not be removed: ${failedPhotoNames.join(', ')}.`
+            : ''
+        }${
+          deleted.photosListIncomplete
+            ? ' The photo listing could not be completed, so some files may remain in storage.'
+            : ''
         }`,
       );
       return;
@@ -1105,10 +1129,11 @@ export default function AdminPage() {
                                         Delete {target.email ?? 'this user'}?
                                       </p>
                                       <p className="mt-1 text-sm leading-relaxed text-status-red/90">
-                                        This permanently deletes the account
-                                        and all of their reports — every
-                                        report they filed is removed with it.
-                                        This cannot be undone.
+                                        This permanently deletes the account,
+                                        all of their reports, and their
+                                        photos — every report they filed and
+                                        every photo they uploaded is removed
+                                        with it. This cannot be undone.
                                       </p>
                                       <div className="mt-3 flex gap-2">
                                         <button

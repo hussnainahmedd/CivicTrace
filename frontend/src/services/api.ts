@@ -307,6 +307,13 @@ export interface DeletedAdminUserData {
   role: 'citizen' | 'officer' | 'admin';
   /** Reports filed by this account, removed with it by the cascade. */
   complaintsRemoved: number;
+  /** Photo files removed from the `complaint-photos` bucket. */
+  photosRemoved: number;
+  /** Full bucket paths that could not be removed (reported, never fatal). */
+  photosFailed: string[];
+  /** True when the bucket folder listing failed, so files not tied to a
+   * complaint row may still remain in storage. */
+  photosListIncomplete: boolean;
 }
 
 export function deleteAdminUser(
