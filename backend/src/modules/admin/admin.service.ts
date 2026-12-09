@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
@@ -43,6 +44,14 @@ export interface AdminUser {
   role: 'citizen' | 'officer' | 'admin';
   department: string | null;
   created_at: string;
+}
+
+export interface DeletedAdminUser {
+  id: string;
+  email: string | null;
+  role: 'citizen' | 'officer' | 'admin';
+  /** Reports filed by this account, removed with it by the cascade. */
+  complaintsRemoved: number;
 }
 
 const ACTIVE_STATUSES = new Set([
@@ -287,5 +296,81 @@ export class AdminService {
       throw new NotFoundException('No user with that id.');
     }
     return { user: profile as AdminUser };
+  }
+
+  /**
+   * Delete an account and everything filed under it. Deleting the
+   * auth user cascade-deletes the profile row, the user's
+   * complaints, and those complaints' history rows (migrations
+   * 001/002/004) — so the counts are taken first and returned, so
+   * the console can report honestly what went with the account.
+   * Storage files in `complaint-photos` are NOT removed by the
+   * database; they stay orphaned in the bucket.
+   *
+   * Guards: an admin can never delete their own account (403), and
+   * the last remaining admin account cannot be deleted (409) —
+   * promote another admin first.
+   */
+  async deleteUser(
+    user: AuthenticatedUser,
+    userId: string,
+  ): Promise<{ deleted: DeletedAdminUser }> {
+    await this.requireAdmin(user);
+    if (userId === user.id) {
+      throw new ForbiddenException(
+        'You cannot delete your own account — ask another admin to remove it.',
+      );
+    }
+    const client = this.requireServiceClient();
+
+    const { data: target, error: targetError } = await client
+      .from('profiles')
+      .select('id, email, role')
+      .eq('id', userId)
+      .maybeSingle();
+    if (targetError) {
+      throw new InternalServerErrorException('The user could not be read.');
+    }
+    if (!target) {
+      throw new NotFoundException('No user with that id.');
+    }
+
+    if (target.role === 'admin') {
+      const { count: adminCount, error: adminCountError } = await client
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('role', 'admin');
+      if (adminCountError) {
+        throw new InternalServerErrorException('The user could not be read.');
+      }
+      if ((adminCount ?? 0) <= 1) {
+        throw new ConflictException(
+          'This is the last admin account — promote another admin before deleting it.',
+        );
+      }
+    }
+
+    const { count: complaintsRemoved, error: complaintsError } = await client
+      .from('complaints')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId);
+    if (complaintsError) {
+      throw new InternalServerErrorException('The user could not be read.');
+    }
+
+    const { error: deleteError } = await client.auth.admin.deleteUser(userId);
+    if (deleteError) {
+      throw new InternalServerErrorException(
+        deleteError.message ?? 'The user could not be deleted.',
+      );
+    }
+    return {
+      deleted: {
+        id: target.id,
+        email: target.email,
+        role: target.role as DeletedAdminUser['role'],
+        complaintsRemoved: complaintsRemoved ?? 0,
+      },
+    };
   }
 }

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -18,6 +19,7 @@ import {
   AdminService,
   type AdminOverview,
   type AdminUser,
+  type DeletedAdminUser,
 } from './admin.service';
 
 /*
@@ -26,8 +28,10 @@ import {
   GET   /admin/users        every profile (Day 7)
   POST  /admin/users        create an officer/admin account
   PATCH /admin/users/:id    assign role + department
+  DELETE /admin/users/:id   delete an account + its reports
   Guard first (401), admin role second (403), RLS underneath.
   User writes additionally need the service role (503 until set).
+  Delete refuses self-deletion (403) and the last admin (409).
 */
 @Controller('admin')
 @UseGuards(SupabaseAuthGuard)
@@ -63,5 +67,13 @@ export class AdminController {
     @Body() body: UpdateUserDto,
   ): Promise<{ user: AdminUser }> {
     return this.adminService.updateUser(user, id, body);
+  }
+
+  @Delete('users/:id')
+  async deleteUser(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ deleted: DeletedAdminUser }> {
+    return this.adminService.deleteUser(user, id);
   }
 }

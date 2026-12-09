@@ -300,3 +300,22 @@ export function updateAdminUser(
     { method: 'PATCH', body },
   );
 }
+
+export interface DeletedAdminUserData {
+  id: string;
+  email: string | null;
+  role: 'citizen' | 'officer' | 'admin';
+  /** Reports filed by this account, removed with it by the cascade. */
+  complaintsRemoved: number;
+}
+
+export function deleteAdminUser(
+  accessToken: string,
+  userId: string,
+): Promise<OfficerFetch<{ deleted: DeletedAdminUserData }>> {
+  return officerFetch<{ deleted: DeletedAdminUserData }>(
+    accessToken,
+    `/api/admin/users/${userId}`,
+    { method: 'DELETE' },
+  );
+}

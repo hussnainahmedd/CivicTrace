@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
 import {
   createAdminUser,
+  deleteAdminUser,
   fetchAdminOverview,
   fetchAdminUsers,
   updateAdminUser,
@@ -48,6 +49,15 @@ import LogoMark from '../../components/common/Logo';
   no admin shell around it; the unavailable state has Try again
   / Sign in again actions instead of a dead end; the sidebar
   brand drops its tagline so it does not wrap.
+
+  Full CRUD 2026-12-09 (owner's direction): every user row now
+  also has Delete, with the same inline confirm-first pattern
+  as Reject/Duplicate on the officer detail page. Deleting
+  removes the account and all of its reports (the database
+  cascade); the backend refuses self-deletion and deleting the
+  last admin, and the signed-in admin's own row shows no Delete
+  button at all. The success notice reports the backend's
+  removed-report count and scrolls into view via feedbackRef.
 */
 
 const riseVariants: Variants = {
@@ -184,6 +194,11 @@ export default function AdminPage() {
   const [department, setDepartment] = useState<string>(DEPARTMENTS[0]);
   const [creating, setCreating] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  // Which user row is showing its inline delete confirmation
+  // (same confirm-first pattern as Reject/Duplicate on the
+  // officer detail page — never a one-click delete).
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<
     Record<string, { role: Role; department: string }>
   >({});
@@ -392,6 +407,44 @@ export default function AdminPage() {
       return;
     }
     setError(result.message ?? 'The user could not be updated.');
+  }
+
+  async function handleDeleteUser(target: AdminUserData) {
+    if (!accessToken || deletingId) return;
+    // Defence in depth — the button is already hidden on the
+    // signed-in admin's own row, and the backend refuses it too.
+    if (target.id === user?.id) {
+      setError('You cannot delete your own account.');
+      return;
+    }
+    setDeletingId(target.id);
+    setError(null);
+    setNotice(null);
+    const result = await deleteAdminUser(accessToken, target.id);
+    setDeletingId(null);
+    setConfirmDeleteId(null);
+    if (result.ok) {
+      const { deleted } = result.data;
+      setUsers((prev) => prev.filter((u) => u.id !== target.id));
+      setDrafts((prev) => {
+        const next = { ...prev };
+        delete next[target.id];
+        return next;
+      });
+      setNotice(
+        `Deleted ${deleted.email ?? 'the user'} (${deleted.role}). ${
+          deleted.complaintsRemoved === 0
+            ? 'They had no reports.'
+            : `${deleted.complaintsRemoved} report${
+                deleted.complaintsRemoved === 1 ? '' : 's'
+              } filed by this account ${
+                deleted.complaintsRemoved === 1 ? 'was' : 'were'
+              } removed with it.`
+        }`,
+      );
+      return;
+    }
+    setError(result.message ?? 'The user could not be deleted.');
   }
 
   const maxDepartment = Math.max(
@@ -955,8 +1008,10 @@ export default function AdminPage() {
                               draft.role !== target.role ||
                               (draft.role === 'officer' &&
                                 draft.department !== target.department);
+                            const isSelf = target.id === user.id;
                             return (
-                              <tr key={target.id} className="transition-colors hover:bg-paper/60">
+                              <Fragment key={target.id}>
+                              <tr className="transition-colors hover:bg-paper/60">
                                 <td className="min-w-[220px] px-3 py-3.5">
                                   <p className="truncate font-semibold text-ink">
                                     {target.email ?? target.full_name ?? target.id}
@@ -1013,16 +1068,73 @@ export default function AdminPage() {
                                   </select>
                                 </td>
                                 <td className="px-3 py-3.5 text-right">
-                                  <button
-                                    type="button"
-                                    disabled={!changed || savingId === target.id}
-                                    onClick={() => void handleSaveUser(target)}
-                                    className="rounded-lg bg-ink px-3.5 py-2 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97] disabled:opacity-40"
-                                  >
-                                    {savingId === target.id ? 'Saving…' : 'Save'}
-                                  </button>
+                                  <div className="flex items-center justify-end gap-2">
+                                    <button
+                                      type="button"
+                                      disabled={!changed || savingId === target.id}
+                                      onClick={() => void handleSaveUser(target)}
+                                      className="rounded-lg bg-ink px-3.5 py-2 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97] disabled:opacity-40"
+                                    >
+                                      {savingId === target.id ? 'Saving…' : 'Save'}
+                                    </button>
+                                    {isSelf ? (
+                                      <span
+                                        className="max-w-[150px] text-left text-xs font-medium leading-tight text-muted"
+                                        title="You cannot delete your own account — ask another admin to remove it."
+                                      >
+                                        Your account — can't delete
+                                      </span>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        disabled={deletingId !== null}
+                                        onClick={() => setConfirmDeleteId(target.id)}
+                                        className="rounded-lg border border-status-red/40 bg-white px-3.5 py-2 text-sm font-semibold text-status-red transition-all hover:bg-[#f7e3e2]/60 active:scale-[0.97] disabled:opacity-40"
+                                      >
+                                        Delete
+                                      </button>
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
+                              {confirmDeleteId === target.id && (
+                                <tr>
+                                  <td colSpan={4} className="px-3 py-3">
+                                    <div className="rounded-xl border border-status-red/30 bg-[#f7e3e2]/60 px-4 py-4">
+                                      <p className="text-sm font-bold text-status-red">
+                                        Delete {target.email ?? 'this user'}?
+                                      </p>
+                                      <p className="mt-1 text-sm leading-relaxed text-status-red/90">
+                                        This permanently deletes the account
+                                        and all of their reports — every
+                                        report they filed is removed with it.
+                                        This cannot be undone.
+                                      </p>
+                                      <div className="mt-3 flex gap-2">
+                                        <button
+                                          type="button"
+                                          disabled={deletingId === target.id}
+                                          onClick={() => void handleDeleteUser(target)}
+                                          className="rounded-lg bg-status-red px-3.5 py-2 text-sm font-bold text-white transition-all hover:brightness-95 active:scale-[0.97] disabled:opacity-50"
+                                        >
+                                          {deletingId === target.id
+                                            ? 'Deleting…'
+                                            : 'Confirm delete'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={deletingId === target.id}
+                                          onClick={() => setConfirmDeleteId(null)}
+                                          className="rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold text-ink transition-all hover:border-muted/50 active:scale-[0.97] disabled:opacity-50"
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </td>
+                                </tr>
+                              )}
+                              </Fragment>
                             );
                           })}
                           {users.length === 0 && (
