@@ -47,7 +47,10 @@ export default function GoogleButton() {
       if (isSupabaseConfigured && supabase) {
         const { error: oauthError } = await supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: `${window.location.origin}/dashboard` },
+          // Return to the login page, not /dashboard: LoginPage reads
+          // the role first and sends admins/officers straight to their
+          // own home instead of flashing the citizen dashboard.
+          options: { redirectTo: `${window.location.origin}/login` },
         });
         if (oauthError) throw oauthError;
         return; // Browser is leaving for Google.

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AnimatePresence,
   motion,
@@ -13,6 +13,7 @@ import { useAuth } from '../../store/AuthContext';
 import GoogleButton from '../../features/auth/GoogleButton';
 import EmailAuthForm from '../../features/auth/EmailAuthForm';
 import PhoneAuthForm from '../../features/auth/PhoneAuthForm';
+import { navigateAfterSignIn } from '../../features/auth/routeByRole';
 import MapPanel from '../../components/map/MapPanel';
 import MiniMapCard from '../../components/map/MiniMapCard';
 import TopoBackdrop from '../../components/common/TopoBackdrop';
@@ -140,9 +141,33 @@ function StepsTicker() {
 }
 
 export default function LoginPage() {
-  const { user, loading, demoMode } = useAuth();
+  const { user, loading, accessToken, demoMode } = useAuth();
+  const navigate = useNavigate();
   const [method, setMethod] = useState<Method>('email');
   const reduceMotion = useReducedMotion();
+  const routingRef = useRef(false);
+  const [routing, setRouting] = useState(false);
+
+  // A signed-in user landing here — e.g. returning from Google OAuth,
+  // which redirects to /login — goes straight to their own home.
+  // Never the citizen dashboard first, whatever their role is.
+  useEffect(() => {
+    if (loading || !user || routingRef.current) return;
+    // Wait for the access token to arrive with the session (real mode);
+    // demo sessions have no token by design.
+    if (!accessToken && !demoMode) return;
+    routingRef.current = true;
+    setRouting(true);
+    void navigateAfterSignIn(navigate, accessToken);
+  }, [loading, user, accessToken, demoMode, navigate]);
+
+  if (routing || (!loading && user)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper">
+        <p className="text-sm text-muted">Signing you in…</p>
+      </div>
+    );
+  }
 
   // Pointer glow that trails the cursor across the paper column.
   const mx = useMotionValue(-500);
@@ -150,8 +175,6 @@ export default function LoginPage() {
   const gx = useSpring(mx, { stiffness: 60, damping: 20 });
   const gy = useSpring(my, { stiffness: 60, damping: 20 });
   const glow = useMotionTemplate`radial-gradient(480px circle at ${gx}px ${gy}px, rgb(8 126 120 / 0.08), transparent 65%)`;
-
-  if (!loading && user) return <Navigate to="/dashboard" replace />;
 
   return (
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-[2fr_2fr]">

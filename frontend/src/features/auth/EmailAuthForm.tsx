@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { isSupabaseConfigured, supabase } from '../../services/supabase';
 import { useAuth } from '../../store/AuthContext';
+import { navigateAfterSignIn } from './routeByRole';
 import { useCountdown } from '../../hooks/useCountdown';
 import OtpInput from '../../components/common/OtpInput';
 import SimulatedMessage from '../../components/common/SimulatedMessage';
@@ -103,17 +104,26 @@ export default function EmailAuthForm() {
             setAction('signin');
             return;
           }
-        } else {
-          const { error } = await supabase.auth.signInWithPassword({
-            email: email.trim(),
-            password,
-          });
-          if (error) throw error;
+          // Brand-new accounts are always citizens (migration 001
+          // default role), so the citizen dashboard is the right home.
+          navigate('/dashboard');
+          return;
         }
-      } else {
-        await new Promise((resolve) => setTimeout(resolve, 700));
-        startDemoSession(email.trim(), 'password');
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) throw error;
+        // Read the role first — admins and officers land straight on
+        // their own home instead of flashing the citizen dashboard.
+        await navigateAfterSignIn(
+          navigate,
+          data.session?.access_token ?? null,
+        );
+        return;
       }
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      startDemoSession(email.trim(), 'password');
       navigate('/dashboard');
     } catch (err) {
       setPasswordError(
@@ -168,12 +178,18 @@ export default function EmailAuthForm() {
     setOtpBusy(true);
     try {
       if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase.auth.verifyOtp({
+        const { data, error } = await supabase.auth.verifyOtp({
           email: email.trim(),
           token: code,
           type: 'email',
         });
         if (error) throw error;
+        // Read the role first — admins and officers land straight on
+        // their own home instead of flashing the citizen dashboard.
+        await navigateAfterSignIn(
+          navigate,
+          data.session?.access_token ?? null,
+        );
       } else {
         await new Promise((resolve) => setTimeout(resolve, 600));
         if (code !== demoCode) {
@@ -183,8 +199,8 @@ export default function EmailAuthForm() {
           return;
         }
         startDemoSession(email.trim(), 'email-otp');
+        navigate('/dashboard');
       }
-      navigate('/dashboard');
     } catch (err) {
       setCodeShake(true);
       setTimeout(() => setCodeShake(false), 400);

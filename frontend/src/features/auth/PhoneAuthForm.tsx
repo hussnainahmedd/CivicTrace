@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isSupabaseConfigured, supabase } from '../../services/supabase';
 import { useAuth } from '../../store/AuthContext';
+import { navigateAfterSignIn } from './routeByRole';
 import { useCountdown } from '../../hooks/useCountdown';
 import OtpInput from '../../components/common/OtpInput';
 import SimulatedMessage from '../../components/common/SimulatedMessage';
@@ -91,12 +92,18 @@ export default function PhoneAuthForm() {
     setBusy(true);
     try {
       if (isSupabaseConfigured && supabase) {
-        const { error: verifyError } = await supabase.auth.verifyOtp({
+        const { data, error: verifyError } = await supabase.auth.verifyOtp({
           phone: toE164Pk(phone),
           token: code,
           type: 'sms',
         });
         if (verifyError) throw verifyError;
+        // Read the role first — admins and officers land straight on
+        // their own home instead of flashing the citizen dashboard.
+        await navigateAfterSignIn(
+          navigate,
+          data.session?.access_token ?? null,
+        );
       } else {
         await new Promise((resolve) => setTimeout(resolve, 600));
         if (code !== demoCode) {
@@ -106,8 +113,8 @@ export default function PhoneAuthForm() {
           return;
         }
         startDemoSession(toE164Pk(phone), 'phone-otp');
+        navigate('/dashboard');
       }
-      navigate('/dashboard');
     } catch {
       setCodeShake(true);
       setTimeout(() => setCodeShake(false), 400);

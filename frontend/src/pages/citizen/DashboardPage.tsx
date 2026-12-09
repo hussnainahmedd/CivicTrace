@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
-import { fetchMyProfile } from '../../services/api';
+import { fetchRole } from '../../features/auth/routeByRole';
 import { listMyComplaints } from '../../services/complaints';
 import {
   ACTIVE_STATUSES,
@@ -56,25 +56,39 @@ export default function DashboardPage() {
   const { user, loading, accessToken, signOut } = useAuth();
   const navigate = useNavigate();
   const [role, setRole] = useState<string>('citizen');
+  // Until the role is confirmed, nothing citizen-specific renders —
+  // an admin/officer must never see "Good evening" and My complaints
+  // while their role is still loading.
+  const [roleResolved, setRoleResolved] = useState(false);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [dataState, setDataState] = useState<'loading' | 'ready' | 'unavailable'>(
     'loading',
   );
 
   useEffect(() => {
-    if (!accessToken) return;
+    if (!accessToken) {
+      // Demo mode has no backend profile to read — the demo user is
+      // a citizen, so there is nothing to wait for.
+      setRoleResolved(true);
+      return;
+    }
     let cancelled = false;
-    void fetchMyProfile(accessToken).then((profile) => {
-      if (cancelled || !profile?.role) return;
-      setRole(profile.role);
-      // Officers work from their department queue, admins from
-      // the console — send each straight there after sign-in.
-      if (profile.role === 'officer') {
-        navigate('/officer', { replace: true });
+    void fetchRole(accessToken).then((fetchedRole) => {
+      if (cancelled) return;
+      if (fetchedRole) {
+        setRole(fetchedRole);
+        // Officers work from their department queue, admins from
+        // the console — send each straight there after sign-in.
+        if (fetchedRole === 'officer') {
+          navigate('/officer', { replace: true });
+        }
+        if (fetchedRole === 'admin') {
+          navigate('/admin', { replace: true });
+        }
       }
-      if (profile.role === 'admin') {
-        navigate('/admin', { replace: true });
-      }
+      // Role confirmed — or unreadable, in which case fall back to
+      // the citizen view instead of hanging on a spinner.
+      setRoleResolved(true);
     });
     return () => {
       cancelled = true;
@@ -106,7 +120,7 @@ export default function DashboardPage() {
     return { total, active, resolved, awaiting };
   }, [complaints]);
 
-  if (loading) {
+  if (loading || !roleResolved) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper">
         <p className="text-sm text-muted">Loading your session…</p>
