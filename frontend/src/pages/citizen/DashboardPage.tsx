@@ -520,8 +520,8 @@ export default function DashboardPage() {
           variants={riseVariants}
           className="mt-8 text-center text-xs text-muted"
         >
-          CivicTrace · Demonstration platform — your real reports and
-          their timelines live here, nobody else's.
+          CivicTrace — your real reports and their timelines live here,
+          nobody else's.
         </motion.p>
       </motion.main>
     </div>

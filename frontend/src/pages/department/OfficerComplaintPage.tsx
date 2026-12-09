@@ -736,8 +736,7 @@ export default function OfficerComplaintPage() {
               variants={riseVariants}
               className="mt-8 text-center text-xs text-muted"
             >
-              CivicTrace · Demonstration platform — the departments are
-              proposed; the complaints in this queue are real reports.
+              CivicTrace — the complaints in this queue are real reports.
             </motion.p>
           </>
         )}

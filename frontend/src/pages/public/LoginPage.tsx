@@ -379,8 +379,8 @@ export default function LoginPage() {
               administrator — officer accounts are not created publicly.
             </p>
             <p className="mt-3 text-xs text-muted">
-              Demo build for a university semester project. Demonstration
-              data is always labelled as simulated.
+              CivicTrace is an independent platform, not a government
+              service. Simulated data is always labelled as simulated.
             </p>
           </motion.div>
         </motion.div>

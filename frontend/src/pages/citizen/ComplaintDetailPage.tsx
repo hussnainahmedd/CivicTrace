@@ -525,8 +525,7 @@ export default function ComplaintDetailPage() {
               variants={riseVariants}
               className="mt-8 text-center text-xs text-muted"
             >
-              CivicTrace · Demonstration platform — this timeline is
-              your real report; the departments are proposed.
+              CivicTrace — this timeline is your real report.
             </motion.p>
           </>
         )}

@@ -1297,8 +1297,7 @@ export default function AdminPage() {
             variants={riseVariants}
             className="mt-8 text-center text-xs leading-relaxed text-muted"
           >
-            CivicTrace · Demonstration platform — every number above is
-            computed from real rows.
+            CivicTrace — every number above is computed from real rows.
             <br />
             Admin shell inspired by TailAdmin, the free React admin
             dashboard template (MIT).

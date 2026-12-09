@@ -509,8 +509,8 @@ export default function ReportPage() {
           </div>
           <p className="mt-3 text-xs leading-relaxed text-muted">
             The department follows your category — change it if you
-            know better. Department names are proposed for this
-            demonstration platform, not official bodies.
+            know better. Department names are CivicTrace's own routing,
+            not official bodies.
           </p>
         </motion.section>
 
@@ -585,8 +585,7 @@ export default function ReportPage() {
           variants={riseVariants}
           className="mt-8 text-center text-xs text-muted"
         >
-          CivicTrace · Demonstration platform — your report and its
-          timeline are real, the departments are proposed.
+          CivicTrace — your report and its timeline are real.
         </motion.p>
       </motion.main>
     </div>

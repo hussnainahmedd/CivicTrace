@@ -127,7 +127,7 @@ export function DepartmentsPage() {
         </>
       }
       titleText="Departments"
-      intro="Every report is routed to the department responsible for it. These ten proposed departments share one public queue for this demonstration platform."
+      intro="Every report is routed to the department responsible for it. These ten departments share one public queue."
     >
       <Departments />
     </PublicPageShell>

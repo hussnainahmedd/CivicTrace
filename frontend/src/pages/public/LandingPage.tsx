@@ -693,7 +693,7 @@ export function LiveFeed() {
               <span className="ct-stamp mr-2 align-middle text-status-amber">
                 Simulated
               </span>
-              Demonstration feed — real reports appear here once citizens
+              Simulated feed — real reports appear here once citizens
               start filing.
             </p>
           </div>
@@ -1467,8 +1467,7 @@ export function Departments() {
         <Reveal delay={0.1}>
           <p className="max-w-xs text-sm leading-relaxed text-muted">
             Every report is routed to the department responsible for it.
-            These are the proposed departments for this demonstration
-            platform.
+            These ten departments share one public queue.
           </p>
         </Reveal>
       </div>
@@ -1745,7 +1744,7 @@ export function Roles() {
 const FAQS = [
   {
     q: 'Is CivicTrace an official government service?',
-    a: 'No. CivicTrace is an individual BSCS semester project — a working demonstration of how civic reporting could work in Islamabad. The departments are proposed ones, and anything simulated on this site is labelled as simulated.',
+    a: 'No. CivicTrace is an independent civic platform for Islamabad — not a government service. Its departments are CivicTrace\u2019s own routing, not official government bodies, and anything simulated on this site is labelled as simulated.',
   },
   {
     q: 'What happens after I file a report?',
@@ -1780,8 +1779,8 @@ export function Faq() {
           </EditorialHead>
           <Reveal delay={0.08}>
             <p className="mt-5 max-w-sm text-base leading-relaxed text-muted">
-              Straight answers, including the uncomfortable one about this
-              being a student project. It is — and it works.
+              Straight answers — including whether this is a government
+              service, and what the AI can and can’t do.
             </p>
           </Reveal>
         </div>
@@ -2015,9 +2014,9 @@ export function SiteFooter() {
         <div>
           <p className="eyebrow text-white/50">The project</p>
           <p className="mt-4 text-sm leading-relaxed text-white/65">
-            CivicTrace is an individual BSCS semester project. It is a
-            demonstration platform — not an official government service —
-            and demonstration data is always labelled as simulated.
+            CivicTrace is an independent civic platform for Islamabad —
+            not an official government service — and simulated data is
+            always labelled as simulated.
           </p>
         </div>
       </div>
