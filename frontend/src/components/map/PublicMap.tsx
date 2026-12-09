@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import type { PublicMapComplaint } from '../../services/api';
-import type { ComplaintStatus } from '../../types/complaint';
+import { STATUS_PIN_COLORS } from '../../types/complaint';
+
+export { STATUS_PIN_COLORS };
 
 /*
   PublicMap — the Day 5 live map. Every complaint from the
@@ -16,20 +18,6 @@ import type { ComplaintStatus } from '../../types/complaint';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const ISLAMABAD: [number, number] = [73.0479, 33.6844];
-
-export const STATUS_PIN_COLORS: Record<ComplaintStatus, string> = {
-  submitted: '#8f5510',
-  ai_analysed: '#8f5510',
-  reviewed: '#8f5510',
-  assigned: '#087e78',
-  in_progress: '#087e78',
-  resolved: '#1f7a4d',
-  verified: '#183747',
-  rejected: '#8a9aa8',
-  reopened: '#a03a37',
-  duplicate: '#8a9aa8',
-  under_review: '#8f5510',
-};
 
 export default function PublicMap({
   complaints,

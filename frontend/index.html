@@ -14,13 +14,57 @@
     <meta name="theme-color" content="#087e78" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!--
+      The only font stylesheet: Inter for the UI, Fraunces for the
+      serif italic accents. It used to load twice — once here and
+      once as a CSS @import in index.css, serially — so first paint
+      waited on two round trips to Google Fonts. display=swap means
+      text paints in the fallback font immediately; the webfonts
+      swap in when they arrive.
+    -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500..650&family=Inter:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      Static splash: paints the instant the HTML arrives, before
+      the JavaScript bundle has downloaded — so a first visit never
+      sits on a blank white page while the app loads. React replaces
+      this whole node when it mounts.
+    -->
+    <div
+      id="root"
+      style="min-height:100vh;background:#f6f8f6;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"
+    >
+      <div
+        style="display:flex;align-items:center;gap:10px;color:#172b3a;font-weight:800;letter-spacing:0.02em;font-size:18px"
+      >
+        <span
+          style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:#087e78;color:#fff;font-size:18px"
+          >✓</span
+        >
+        CIVIC<span style="color:#087e78">TRACE</span>
+      </div>
+      <div
+        style="margin-top:18px;width:120px;height:3px;border-radius:2px;background:#e2e9e8;overflow:hidden"
+      >
+        <div
+          style="height:100%;width:40%;border-radius:2px;background:#087e78;animation:ct-splash 1.1s ease-in-out infinite alternate"
+        ></div>
+      </div>
+      <style>
+        @keyframes ct-splash {
+          from {
+            transform: translateX(0);
+          }
+          to {
+            transform: translateX(72px);
+          }
+        }
+      </style>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

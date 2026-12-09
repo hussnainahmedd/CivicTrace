@@ -103,6 +103,7 @@ export default function PhoneAuthForm() {
         await navigateAfterSignIn(
           navigate,
           data.session?.access_token ?? null,
+          data.session?.user.id ?? null,
         );
       } else {
         await new Promise((resolve) => setTimeout(resolve, 600));

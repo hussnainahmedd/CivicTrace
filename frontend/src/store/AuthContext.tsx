@@ -8,6 +8,7 @@ import {
     type ReactNode,
 } from 'react';
 import { isSupabaseConfigured, supabase } from '../services/supabase';
+import { clearCachedRole } from '../features/auth/roleCache';
 
 /*
   AuthContext — Week 13 (Context API for state management).
@@ -114,6 +115,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     window.sessionStorage.removeItem(DEMO_SESSION_KEY);
+    // The role belongs to the signed-out account — a different
+    // account signing in later in this tab must never reuse it.
+    clearCachedRole();
     if (isSupabaseConfigured && supabase) {
       await supabase.auth.signOut();
     }

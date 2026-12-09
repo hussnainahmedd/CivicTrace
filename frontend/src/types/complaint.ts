@@ -78,6 +78,26 @@ export const ACTIVE_STATUSES: ComplaintStatus[] = [
   'reopened',
 ];
 
+/*
+  Map pin colours, one per status. Lives here (not in PublicMap)
+  so the map page's legend can use it without importing the map
+  library — PublicMap itself is lazy-loaded, and the legend must
+  paint with the shell.
+*/
+export const STATUS_PIN_COLORS: Record<ComplaintStatus, string> = {
+  submitted: '#8f5510',
+  ai_analysed: '#8f5510',
+  reviewed: '#8f5510',
+  assigned: '#087e78',
+  in_progress: '#087e78',
+  resolved: '#1f7a4d',
+  verified: '#183747',
+  rejected: '#8a9aa8',
+  reopened: '#a03a37',
+  duplicate: '#8a9aa8',
+  under_review: '#8f5510',
+};
+
 export const CATEGORY_LABELS: Record<string, string> = {
   road_damage: 'Road damage',
   litter: 'Litter & garbage',

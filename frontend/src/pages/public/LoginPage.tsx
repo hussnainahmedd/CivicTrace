@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AnimatePresence,
@@ -14,10 +14,43 @@ import GoogleButton from '../../features/auth/GoogleButton';
 import EmailAuthForm from '../../features/auth/EmailAuthForm';
 import PhoneAuthForm from '../../features/auth/PhoneAuthForm';
 import { navigateAfterSignIn } from '../../features/auth/routeByRole';
-import MapPanel from '../../components/map/MapPanel';
-import MiniMapCard from '../../components/map/MiniMapCard';
 import TopoBackdrop from '../../components/common/TopoBackdrop';
 import LogoMark from '../../components/common/Logo';
+
+/*
+  The two maps are lazy: MapLibre is the heaviest dependency in the
+  app, and it used to ship inside the login chunk — so the sign-in
+  form waited on the map library before it could paint. Now the
+  form paints first and the maps arrive after, into the same slots
+  (the static placeholders below hold their space).
+*/
+const MapPanel = lazy(() => import('../../components/map/MapPanel'));
+const MiniMapCard = lazy(
+  () => import('../../components/map/MiniMapCard'),
+);
+
+/* Static placeholder while a map chunk arrives — the same navy
+   sector-grid look the map cards use underneath, no library. */
+function MapPlaceholder({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`relative overflow-hidden rounded-2xl border border-line bg-navy ${className ?? ''}`}
+    >
+      <div
+        className="absolute inset-0 opacity-40"
+        style={{
+          backgroundImage:
+            'linear-gradient(#ffffff14 1px, transparent 1px), linear-gradient(90deg, #ffffff14 1px, transparent 1px)',
+          backgroundSize: '36px 36px',
+        }}
+      />
+      <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-ink/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90">
+        Live map · Islamabad
+      </div>
+    </div>
+  );
+}
 
 /*
   Login page — Smart Save-style split screen: the sign-in panel on the
@@ -148,6 +181,13 @@ export default function LoginPage() {
   const routingRef = useRef(false);
   const [routing, setRouting] = useState(false);
 
+  // Google returns here with #access_token=… in the URL — a session
+  // IS arriving, so show the routing shell at once instead of the
+  // sign-in form flashing for a second and then flipping blank.
+  const oauthReturn =
+    typeof window !== 'undefined' &&
+    window.location.hash.includes('access_token');
+
   // A signed-in user landing here — e.g. returning from Google OAuth,
   // which redirects to /login — goes straight to their own home.
   // Never the citizen dashboard first, whatever their role is.
@@ -158,13 +198,29 @@ export default function LoginPage() {
     if (!accessToken && !demoMode) return;
     routingRef.current = true;
     setRouting(true);
-    void navigateAfterSignIn(navigate, accessToken);
+    void navigateAfterSignIn(navigate, accessToken, user.id);
   }, [loading, user, accessToken, demoMode, navigate]);
 
-  if (routing || (!loading && user)) {
+  if (routing || (!loading && user) || (loading && oauthReturn)) {
+    // The routing shell — a real screen (logo, spinner, one honest
+    // line), not a bare line of grey text on white, which reads as
+    // a blank page while the role is being read.
     return (
-      <div className="flex min-h-screen items-center justify-center bg-paper">
-        <p className="text-sm text-muted">Signing you in…</p>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-paper px-5">
+        <LogoMark size={52} />
+        <p className="mt-5 text-lg font-extrabold tracking-tight text-ink">
+          CIVIC<span className="text-brand">TRACE</span>
+        </p>
+        <span
+          aria-hidden
+          className="mt-6 h-7 w-7 animate-spin rounded-full border-[3px] border-brand/20 border-t-brand"
+        />
+        <p className="mt-4 text-sm font-medium text-muted">
+          Signing you in…
+        </p>
+        <p className="mt-1 text-xs text-muted">
+          Taking you to your console.
+        </p>
       </div>
     );
   }
@@ -223,7 +279,11 @@ export default function LoginPage() {
           </motion.div>
 
           <motion.div variants={riseVariants} className="mt-6">
-            <MiniMapCard />
+            <Suspense
+              fallback={<MapPlaceholder className="h-44 w-full sm:h-48" />}
+            >
+              <MiniMapCard />
+            </Suspense>
           </motion.div>
 
           {demoMode && (
@@ -328,7 +388,9 @@ export default function LoginPage() {
 
       {/* ---- 3D map panel (desktop) ---- */}
       <div className="relative hidden lg:block">
-        <MapPanel />
+        <Suspense fallback={<MapPlaceholder className="h-full w-full" />}>
+          <MapPanel />
+        </Suspense>
         <div className="pointer-events-none absolute left-6 top-6 max-w-sm rounded-2xl bg-ink/85 p-5 text-white backdrop-blur-sm">
           <p className="eyebrow text-white/70">The platform</p>
           <p className="mt-2 text-xl font-bold leading-snug">

@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
 import { fetchOfficerQueue } from '../../services/api';
+import PageLoading from '../../components/common/PageLoading';
 import {
   CATEGORY_LABELS,
   STATUS_META,
@@ -72,6 +73,11 @@ export default function QueuePage() {
   const [department, setDepartment] = useState<string | null>(null);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [bucket, setBucket] = useState<Bucket>('all');
+  // Re-fetch trigger for the "Try again" button on the unavailable
+  // state — the queue call is bounded (see fetchWithTimeout), so a
+  // sleeping backend lands here within seconds instead of holding
+  // the skeleton rows for half a minute.
+  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     if (!accessToken) return;
@@ -89,7 +95,7 @@ export default function QueuePage() {
     return () => {
       cancelled = true;
     };
-  }, [accessToken]);
+  }, [accessToken, retryTick]);
 
   const counts = useMemo(() => {
     const by = (statuses: ComplaintStatus[] | null) =>
@@ -108,13 +114,9 @@ export default function QueuePage() {
     return complaints.filter((c) => active.statuses!.includes(c.status));
   }, [complaints, bucket]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-paper">
-        <p className="text-sm text-muted">Loading your session…</p>
-      </div>
-    );
-  }
+  // The session is still restoring — the branded loading shell
+  // paints at once instead of a bare line on a white page.
+  if (loading) return <PageLoading />;
 
   if (!user) return <Navigate to="/login" replace />;
 
@@ -238,8 +240,18 @@ export default function QueuePage() {
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
               The backend may still be waking up (the free tier sleeps
               when idle) or migration 004 hasn't run yet. Give it a
-              moment and refresh.
+              moment and try again.
             </p>
+            <button
+              type="button"
+              onClick={() => {
+                setState('loading');
+                setRetryTick((t) => t + 1);
+              }}
+              className="mt-6 inline-block rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97]"
+            >
+              Try again
+            </button>
           </motion.div>
         )}
 

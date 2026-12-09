@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
-import { fetchRole } from '../../features/auth/routeByRole';
+import { fetchRole, revalidateRole } from '../../features/auth/routeByRole';
+import { readCachedRole } from '../../features/auth/roleCache';
 import { listMyComplaints } from '../../services/complaints';
 import {
   ACTIVE_STATUSES,
@@ -52,48 +53,158 @@ function formatDate(iso: string): string {
   }).format(new Date(iso));
 }
 
+type RoleState = 'pending' | 'citizen' | 'officer' | 'admin' | 'unknown';
+
+/*
+  Dashboard shell — what paints while the role is still being
+  resolved. It is the dashboard's own chrome (header, greeting
+  and stat skeletons, list skeleton) with NO citizen-specific
+  content: no greeting, no "My complaints", no numbers. An admin
+  or officer waiting on a slow role read sees a loading dashboard,
+  never another role's page — and the shell paints the moment the
+  route mounts, instead of a bare "Loading your session…" line.
+*/
+function DashboardShell() {
+  return (
+    <div className="min-h-screen bg-paper">
+      <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/85 backdrop-blur-md">
+        <div className="mx-auto flex h-[68px] w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+          <Brand />
+          <div
+            className="h-8 w-24 animate-pulse rounded-lg bg-line/70"
+            aria-hidden
+          />
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-6xl px-5 py-9 sm:px-8 lg:py-11">
+        <div className="flex items-center gap-2.5 text-sm font-medium text-muted">
+          <span
+            aria-hidden
+            className="h-4 w-4 animate-spin rounded-full border-2 border-brand/20 border-t-brand"
+          />
+          Loading your session…
+        </div>
+        <div className="mt-6 space-y-3" aria-hidden>
+          <div className="h-4 w-40 animate-pulse rounded bg-line/70" />
+          <div className="h-10 w-72 max-w-full animate-pulse rounded-lg bg-line/80" />
+          <div className="h-5 w-96 max-w-full animate-pulse rounded bg-line/60" />
+        </div>
+        <div className="mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-line bg-white lg:grid-cols-4">
+          {[
+            'Total reports',
+            'In progress',
+            'Resolved',
+            'Awaiting your verification',
+          ].map((label, i) => (
+            <div
+              key={label}
+              className={`px-5 py-5 ${i > 0 ? 'border-l border-line/80' : ''} ${
+                i >= 2 ? 'max-lg:border-t max-lg:border-line/80' : ''
+              } ${i === 2 ? 'max-lg:border-l-0' : ''}`}
+            >
+              <div className="h-9 w-12 animate-pulse rounded-md bg-line/70" />
+              <p className="mt-1.5 text-xs font-semibold leading-snug text-muted">
+                {label}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 space-y-3" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="flex items-center gap-3.5 rounded-2xl border border-line bg-white px-5 py-4"
+            >
+              <div className="h-2.5 w-2.5 animate-pulse rounded-full bg-line" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3.5 w-2/3 animate-pulse rounded bg-line/80" />
+                <div className="h-3 w-1/3 animate-pulse rounded bg-line/60" />
+              </div>
+              <div className="h-6 w-20 animate-pulse rounded-full bg-line/70" />
+            </div>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const { user, loading, accessToken, signOut } = useAuth();
   const navigate = useNavigate();
-  const [role, setRole] = useState<string>('citizen');
-  // Until the role is confirmed, nothing citizen-specific renders —
-  // an admin/officer must never see "Good evening" and My complaints
-  // while their role is still loading.
-  const [roleResolved, setRoleResolved] = useState(false);
+  // The role starts unknown and resolves in the background — the
+  // page paints its shell immediately and fills in, instead of
+  // sitting blank until the backend answers. 'unknown' means the
+  // role could not be read (timeout / sleeping backend): the
+  // citizen view is the safe fallback, and a background re-check
+  // still routes an officer/admin home if the role turns out to
+  // be one.
+  const [role, setRole] = useState<RoleState>('pending');
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [dataState, setDataState] = useState<'loading' | 'ready' | 'unavailable'>(
     'loading',
   );
 
   useEffect(() => {
-    if (!accessToken) {
-      // Demo mode has no backend profile to read — the demo user is
-      // a citizen, so there is nothing to wait for.
-      setRoleResolved(true);
+    // The session is still restoring — there is no user and no
+    // token to read a role for yet. (The old code resolved the
+    // role immediately when the token was null, which flashed the
+    // citizen page to every admin/officer before the role was
+    // known at all.)
+    if (loading) return;
+    if (!user || !accessToken) {
+      // Demo mode has no backend profile to read — the demo user
+      // is a citizen, so there is nothing to wait for.
+      setRole('unknown');
       return;
     }
+    const cached = readCachedRole(user.id);
+    if (cached) {
+      // Instant route from the cache — no network wait at all —
+      // and the fresh role is revalidated in the background.
+      setRole(cached.role as RoleState);
+      let cancelled = false;
+      void revalidateRole(accessToken, user.id).then((fresh) => {
+        if (!cancelled && fresh && fresh !== cached.role) {
+          setRole(fresh as RoleState);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     let cancelled = false;
-    void fetchRole(accessToken).then((fetchedRole) => {
+    void fetchRole(accessToken, user.id).then((fetchedRole) => {
       if (cancelled) return;
       if (fetchedRole) {
-        setRole(fetchedRole);
-        // Officers work from their department queue, admins from
-        // the console — send each straight there after sign-in.
-        if (fetchedRole === 'officer') {
-          navigate('/officer', { replace: true });
-        }
-        if (fetchedRole === 'admin') {
-          navigate('/admin', { replace: true });
-        }
+        setRole(fetchedRole as RoleState);
+        return;
       }
-      // Role confirmed — or unreadable, in which case fall back to
-      // the citizen view instead of hanging on a spinner.
-      setRoleResolved(true);
+      // Role unreadable — fall back to the citizen view instead
+      // of hanging. The re-check interval below keeps asking in
+      // the background, so an officer/admin is still routed home
+      // as soon as the backend answers.
+      setRole('unknown');
     });
     return () => {
       cancelled = true;
     };
-  }, [accessToken, navigate]);
+  }, [loading, user, accessToken]);
+
+  // While the role is unknown (unreadable — cold backend), keep
+  // re-checking in the background so an officer/admin is still
+  // routed home as soon as the backend answers, instead of sitting
+  // on the citizen fallback forever. A citizen's re-check returns
+  // 'citizen' and the interval stops itself.
+  useEffect(() => {
+    if (loading || !user || !accessToken || role !== 'unknown') return;
+    const id = window.setInterval(() => {
+      void revalidateRole(accessToken, user.id).then((fresh) => {
+        if (fresh) setRole(fresh as RoleState);
+      });
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [loading, user, accessToken, role]);
 
   useEffect(() => {
     if (!user) return;
@@ -120,15 +231,16 @@ export default function DashboardPage() {
     return { total, active, resolved, awaiting };
   }, [complaints]);
 
-  if (loading || !roleResolved) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-paper">
-        <p className="text-sm text-muted">Loading your session…</p>
-      </div>
-    );
-  }
+  // The shell paints while the session or the role is resolving —
+  // never a blank page. Officers and admins are sent home by the
+  // role, not by waiting on the citizen page first.
+  if (loading || role === 'pending') return <DashboardShell />;
 
   if (!user) return <Navigate to="/login" replace />;
+
+  if (role === 'officer') return <Navigate to="/officer" replace />;
+
+  if (role === 'admin') return <Navigate to="/admin" replace />;
 
   async function handleSignOut() {
     await signOut();
@@ -160,7 +272,7 @@ export default function DashboardPage() {
               {user.label}
             </span>
             <span className="rounded-full bg-brand-tint px-2.5 py-1 text-xs font-semibold text-brand-dark">
-              {role}
+              {role === 'unknown' ? 'citizen' : role}
             </span>
             <button
               onClick={handleSignOut}

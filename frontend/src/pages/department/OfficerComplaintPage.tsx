@@ -14,6 +14,7 @@ import {
 } from '../../types/complaint';
 import Brand from '../../components/common/Brand';
 import LogoMark from '../../components/common/Logo';
+import PageLoading from '../../components/common/PageLoading';
 
 /*
   Officer complaint view — Day 3 of the daily build. One complaint
@@ -144,13 +145,9 @@ export default function OfficerComplaintPage() {
     };
   }, [accessToken, id]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-paper">
-        <p className="text-sm text-muted">Loading your session…</p>
-      </div>
-    );
-  }
+  // The session is still restoring — the branded loading shell
+  // paints at once instead of a bare line on a white page.
+  if (loading) return <PageLoading />;
 
   if (!user) return <Navigate to="/login" replace />;
 

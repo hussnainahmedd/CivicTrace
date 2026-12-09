@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -21,8 +23,16 @@ import {
 } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
 import Brand from '../../components/common/Brand';
-import HeroMap from '../../components/map/HeroMap';
-import MiniMapCard from '../../components/map/MiniMapCard';
+/*
+  Both maps are lazy: MapLibre is the heaviest dependency in the
+  app, and the landing hero must paint before the map library
+  arrives — the hero holds its space with a static placeholder
+  meanwhile.
+*/
+const HeroMap = lazy(() => import('../../components/map/HeroMap'));
+const MiniMapCard = lazy(
+  () => import('../../components/map/MiniMapCard'),
+);
 
 /*
   Public site v4 — the Lumen port (owner-confirmed 2026-11-18),
@@ -320,7 +330,25 @@ function Hero() {
     <section className="relative flex min-h-svh flex-col overflow-hidden">
       {/* The map is the hero — full bleed, no card */}
       <div className="hero-map absolute inset-0">
-        <HeroMap />
+        <Suspense
+          fallback={
+            <div
+              aria-hidden
+              className="relative h-full w-full overflow-hidden bg-navy"
+            >
+              <div
+                className="absolute inset-0 opacity-40"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(#ffffff14 1px, transparent 1px), linear-gradient(90deg, #ffffff14 1px, transparent 1px)',
+                  backgroundSize: '36px 36px',
+                }}
+              />
+            </div>
+          }
+        >
+          <HeroMap />
+        </Suspense>
       </div>
       {/* Paper scrim so the type sits on a softened edge of the map */}
       <div
@@ -987,7 +1015,28 @@ export function Bento() {
         {/* Live map — the wide cell */}
         <article onPointerMove={onSpot} className={`${cellBase} lg:col-span-4`}>
           <div className="relative z-[1]">
-            <MiniMapCard />
+            <Suspense
+              fallback={
+                <div
+                  aria-hidden
+                  className="relative h-44 w-full overflow-hidden rounded-2xl border border-line bg-navy sm:h-48"
+                >
+                  <div
+                    className="absolute inset-0 opacity-40"
+                    style={{
+                      backgroundImage:
+                        'linear-gradient(#ffffff14 1px, transparent 1px), linear-gradient(90deg, #ffffff14 1px, transparent 1px)',
+                      backgroundSize: '36px 36px',
+                    }}
+                  />
+                  <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-ink/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90">
+                    Live map · Islamabad
+                  </div>
+                </div>
+              }
+            >
+              <MiniMapCard />
+            </Suspense>
           </div>
           <div className="relative z-[1] mt-auto">
             <h3 className="text-xl font-bold tracking-tight text-ink">A real map, not a picture of one</h3>

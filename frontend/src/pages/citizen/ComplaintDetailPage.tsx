@@ -14,6 +14,7 @@ import {
 import AiSuggestionCard from '../../components/complaints/AiSuggestionCard';
 import Brand from '../../components/common/Brand';
 import LogoMark from '../../components/common/Logo';
+import PageLoading from '../../components/common/PageLoading';
 
 /*
   Complaint tracking — one complaint's public timeline
@@ -113,13 +114,9 @@ export default function ComplaintDetailPage() {
     };
   }, [user, id]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-paper">
-        <p className="text-sm text-muted">Loading your session…</p>
-      </div>
-    );
-  }
+  // The session is still restoring — the branded loading shell
+  // paints at once instead of a bare line on a white page.
+  if (loading) return <PageLoading />;
 
   if (!user) return <Navigate to="/login" replace />;
 

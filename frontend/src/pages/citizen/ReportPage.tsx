@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
@@ -16,7 +16,15 @@ import {
   validateComplaintTitle,
 } from '../../utils/validators';
 import Brand from '../../components/common/Brand';
-import PinPickerMap, { type Pin } from '../../components/map/PinPickerMap';
+import PageLoading from '../../components/common/PageLoading';
+/*
+  The pin-picker map is lazy: MapLibre is the heaviest dependency
+  in the app, and the form must paint before the map library
+  arrives — the picker slot holds its space with a static
+  placeholder meanwhile.
+*/
+const PinPickerMap = lazy(() => import('../../components/map/PinPickerMap'));
+import type { Pin } from '../../components/map/PinPickerMap';
 
 /*
   File a Complaint — the citizen reporting form (built 2026-11-16,
@@ -118,13 +126,9 @@ export default function ReportPage() {
     return () => window.clearTimeout(timer);
   }, [pin]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-paper">
-        <p className="text-sm text-muted">Loading your session…</p>
-      </div>
-    );
-  }
+  // The session is still restoring — the branded loading shell
+  // paints at once instead of a bare line on a white page.
+  if (loading) return <PageLoading />;
 
   if (!user) return <Navigate to="/login" replace />;
 
@@ -411,7 +415,28 @@ export default function ReportPage() {
             exact spot.
           </p>
           <div className="mt-4">
-            <PinPickerMap value={pin} onChange={setPin} />
+            <Suspense
+              fallback={
+                <div
+                  aria-hidden
+                  className="relative h-80 w-full overflow-hidden rounded-2xl border border-line bg-navy"
+                >
+                  <div
+                    className="absolute inset-0 opacity-40"
+                    style={{
+                      backgroundImage:
+                        'linear-gradient(#ffffff14 1px, transparent 1px), linear-gradient(90deg, #ffffff14 1px, transparent 1px)',
+                      backgroundSize: '36px 36px',
+                    }}
+                  />
+                  <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-ink/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90">
+                    Live map · Islamabad
+                  </div>
+                </div>
+              }
+            >
+              <PinPickerMap value={pin} onChange={setPin} />
+            </Suspense>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="block">

@@ -13,6 +13,31 @@
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
+/*
+  Bounded fetch — a sleeping backend must never hold a page forever.
+  The NestJS backend runs on Render's free tier, which sleeps when
+  idle; its first call can take 30–50 s. Without a bound, every page
+  that waits on the backend sits on its loading state for that whole
+  time. With one, the call fails fast and the page shows its honest
+  "didn't answer — try again" state instead. Warm backends answer in
+  well under a second, so a 10 s bound never trips on a healthy call.
+*/
+const DEFAULT_FETCH_TIMEOUT_MS = 10000;
+
+export async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  timeoutMs: number = DEFAULT_FETCH_TIMEOUT_MS,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export interface MyProfile {
   id: string;
   email: string | null;
@@ -30,9 +55,17 @@ export async function fetchMyProfile(
   accessToken: string,
 ): Promise<MyProfile | null> {
   try {
-    const response = await fetch(`${apiBaseUrl}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    // The role read is on the critical path of every sign-in and
+    // every protected page — 5 s, then the caller falls back
+    // (cached role, or the citizen view with a background re-check)
+    // instead of holding a blank screen.
+    const response = await fetchWithTimeout(
+      `${apiBaseUrl}/api/auth/me`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+      5000,
+    );
     if (!response.ok) return null;
     const data = (await response.json()) as { profile: MyProfile | null };
     return data.profile;
@@ -63,7 +96,7 @@ async function officerFetch<T>(
   init?: { method?: string; body?: unknown },
 ): Promise<OfficerFetch<T>> {
   try {
-    const response = await fetch(`${apiBaseUrl}${path}`, {
+    const response = await fetchWithTimeout(`${apiBaseUrl}${path}`, {
       method: init?.method ?? 'GET',
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -192,7 +225,11 @@ export type PublicMapFetch =
     No token: this is the public map. */
 export async function fetchPublicMap(): Promise<PublicMapFetch> {
   try {
-    const response = await fetch(`${apiBaseUrl}/api/map/complaints`);
+    const response = await fetchWithTimeout(
+      `${apiBaseUrl}/api/map/complaints`,
+      {},
+      10000,
+    );
     if (!response.ok) {
       let message: string | undefined;
       try {

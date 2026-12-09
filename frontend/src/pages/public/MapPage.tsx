@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import PublicMap, { STATUS_PIN_COLORS } from '../../components/map/PublicMap';
 import {
   fetchPublicMap,
   type PublicMapComplaint,
@@ -8,9 +7,17 @@ import {
 import {
   CATEGORY_LABELS,
   STATUS_META,
+  STATUS_PIN_COLORS,
   type ComplaintStatus,
 } from '../../types/complaint';
 import { CtaBand, Serif, SiteFooter, SiteHeader } from './LandingPage';
+
+/*
+  The live map itself is lazy: MapLibre is the heaviest dependency
+  in the app, and the page shell (header, title, filters, legend)
+  must paint before the map library arrives.
+*/
+const PublicMap = lazy(() => import('../../components/map/PublicMap'));
 
 /*
   Live map page (Day 5, built 2026-12-01). Every complaint as a
@@ -48,6 +55,11 @@ export default function MapPage() {
   const [category, setCategory] = useState<string>('all');
   const [status, setStatus] = useState<string>('all');
   const [selected, setSelected] = useState<PublicMapComplaint | null>(null);
+  // Re-fetch trigger for the "Try again" button on the unavailable
+  // state — the feed call is bounded (see fetchWithTimeout), so a
+  // sleeping backend lands here within seconds instead of holding
+  // the "Loading the feed…" line for half a minute.
+  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     document.title = 'Live map · CivicTrace';
@@ -68,7 +80,7 @@ export default function MapPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [retryTick]);
 
   const categories = useMemo(
     () => [...new Set(complaints.map((c) => c.category))].sort(),
@@ -119,13 +131,25 @@ export default function MapPage() {
             </p>
           )}
           {state === 'unavailable' && (
-            <p
+            <div
               role="alert"
-              className="mb-4 rounded-2xl bg-[#f7e3e2] px-4 py-3 text-sm leading-relaxed text-status-red"
+              className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-[#f7e3e2] px-4 py-3"
             >
-              The map feed didn't answer — the map itself is live, so
-              try again in a moment.
-            </p>
+              <p className="flex-1 text-sm leading-relaxed text-status-red">
+                The map feed didn't answer — the map itself is live, so
+                try again in a moment.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setState('loading');
+                  setRetryTick((t) => t + 1);
+                }}
+                className="rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97]"
+              >
+                Try again
+              </button>
+            </div>
           )}
 
           <div className="flex flex-wrap items-end gap-3">
@@ -174,11 +198,32 @@ export default function MapPage() {
 
           <div className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
             <div className="h-[480px] overflow-hidden rounded-3xl border border-line shadow-[0_24px_48px_-28px_rgb(23_43_58/0.4)] sm:h-[560px]">
-              <PublicMap
-                complaints={filtered}
-                selectedId={selected?.id ?? null}
-                onSelect={setSelected}
-              />
+              <Suspense
+                fallback={
+                  <div
+                    aria-hidden
+                    className="relative h-full w-full overflow-hidden bg-navy"
+                  >
+                    <div
+                      className="absolute inset-0 opacity-40"
+                      style={{
+                        backgroundImage:
+                          'linear-gradient(#ffffff14 1px, transparent 1px), linear-gradient(90deg, #ffffff14 1px, transparent 1px)',
+                        backgroundSize: '36px 36px',
+                      }}
+                    />
+                    <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-ink/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90">
+                      Live map · Islamabad
+                    </div>
+                  </div>
+                }
+              >
+                <PublicMap
+                  complaints={filtered}
+                  selectedId={selected?.id ?? null}
+                  onSelect={setSelected}
+                />
+              </Suspense>
             </div>
 
             <div className="flex flex-col gap-4">
