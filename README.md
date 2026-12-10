@@ -21,7 +21,9 @@ CivicTrace is a civic complaint platform for Islamabad. Citizens report problems
 
 ### For administrators
 
-- **Admin console** — platform totals, reports by department and category, average time to resolution, hotspot areas, and the latest reports.
+- **Admin console (dark operations console)** — a dark ops console on `/admin` only; the rest of the site stays light. The **live map of all reports is the first thing on the page** — a large Islamabad map with every report as a status-coloured pin, filterable by status group (Needs action, In progress, Resolved, Verified, Reopened, Closed), with a detail card when a pin is tapped. The map frames itself on the pins on first load, so reports are visible at any screen width, including phones.
+- **Circular gauges** — resolution rate, citizen verification rate, and average time to resolution as Haulix-style radial gauges (inline SVG, no chart library). Resolution rate is (Resolved + Verified) ÷ all reports; verification rate is Verified ÷ (Verified + Resolved awaiting verification); time-to-resolved is shown against a 72-hour service target.
+- **Console numbers** — platform totals, reports by department and category, average time to resolution, hotspot areas, and the latest reports.
 - **User management (full CRUD)** — create officer and admin accounts, change roles and departments, and delete accounts. Deleting an account also removes its reports and photos. Self-deletion and deleting the last admin are refused.
 - **Live public map** — every report as a status-coloured pin on the Islamabad map, filterable by category and status. The public feed exposes only location, category, status, and date — never who reported it.
 

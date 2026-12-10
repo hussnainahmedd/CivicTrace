@@ -34,6 +34,20 @@ export default function PublicMap({
   complaintsRef.current = complaints;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  // The map starts centred on Islamabad at zoom 11.4 — but on a
+  // phone that frame is only ~0.09° wide, so pins in E-11 (0.07°
+  // west of centre) sit off-screen until the user pans. Once, on
+  // the first data load, frame the view on the pins themselves so
+  // the map opens showing reports at any screen width. After
+  // that the user owns the camera (pan/zoom, pin selection flyTo).
+  const fittedRef = useRef(false);
+  const fitToPins = (map: maplibregl.Map, pins: PublicMapComplaint[]) => {
+    if (fittedRef.current || pins.length === 0) return;
+    fittedRef.current = true;
+    const bounds = new maplibregl.LngLatBounds();
+    pins.forEach((c) => bounds.extend([c.longitude, c.latitude]));
+    map.fitBounds(bounds, { padding: 48, maxZoom: 13.5, duration: 0 });
+  };
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -69,6 +83,7 @@ export default function PublicMap({
         },
       });
       updateData(map, complaintsRef.current);
+      fitToPins(map, complaintsRef.current);
     });
 
     map.on('click', 'complaint-pins', (event) => {
@@ -95,7 +110,10 @@ export default function PublicMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (map.getSource('complaints')) updateData(map, complaints);
+    if (map.getSource('complaints')) {
+      updateData(map, complaints);
+      fitToPins(map, complaints);
+    }
   }, [complaints]);
 
   useEffect(() => {

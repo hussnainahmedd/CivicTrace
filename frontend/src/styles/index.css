@@ -25,6 +25,20 @@
   --color-muted: #5b7183;
   --color-status-amber: #8f5510;
   --color-status-red: #a03a37;
+
+  /* Dark operations console — /admin only (2026-12-10 redesign).
+     The rest of the site stays light paper; the console is a dark
+     room: deep page, darker sidebar, panels one step up, mono
+     numbers in bright teal. Bright variants exist because the
+     light status colours fail WCAG AA on a dark field. */
+  --color-console: #0d1b25;
+  --color-console-deep: #0a151e;
+  --color-panel: #172c3e;
+  --color-panel-line: rgb(255 255 255 / 0.09);
+  --color-console-muted: #9db2c2;
+  --color-teal-bright: #3ec6b8;
+  --color-amber-bright: #eab04c;
+  --color-red-bright: #e88a7d;
 }
 
 html,
@@ -81,6 +95,21 @@ h1 {
     linear-gradient(rgb(8 126 120 / 0.055) 1px, transparent 1px),
     linear-gradient(90deg, rgb(8 126 120 / 0.055) 1px, transparent 1px);
   background-size: 28px 28px;
+}
+
+/* Dark version of the survey grid, for the admin console's map
+   skeleton and dark panels (white hairlines on ink). */
+.ct-grid-bg-dark {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Circular gauge rings on /admin — the fill sweeps in over a
+   second; the global reduced-motion rule below stills it. */
+.ct-gauge-ring {
+  transition: stroke-dashoffset 1s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Visible focus state for keyboard users (accessibility) */

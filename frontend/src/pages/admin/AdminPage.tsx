@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
@@ -7,14 +7,18 @@ import {
   deleteAdminUser,
   fetchAdminOverview,
   fetchAdminUsers,
+  fetchPublicMap,
   updateAdminUser,
   type AdminOverviewData,
   type AdminUserData,
+  type PublicMapComplaint,
 } from '../../services/api';
 import {
   CATEGORY_LABELS,
   DEPARTMENTS,
   STATUS_META,
+  STATUS_PIN_COLORS,
+  type ComplaintStatus,
 } from '../../types/complaint';
 import { PASSWORD_RULES, validateEmail } from '../../utils/validators';
 import Brand from '../../components/common/Brand';
@@ -61,7 +65,30 @@ import LogoMark from '../../components/common/Logo';
   removed-report and removed-photo counts and scrolls into view
   via feedbackRef; photos that could not be removed are named
   in the notice instead of failing the delete.
+
+  Ops-console redesign 2026-12-10 (owner's direction, from the
+  Humdash / Haulix / Material Dashboard references he shared):
+  the whole console is now dark — deep console page, darker
+  sidebar, panels one step up — and the live map with its pins
+  moves from a sidebar link to the FIRST section, a hero, like
+  the templates put their map front and centre. Under it: the
+  KPI cards, then circular SVG gauges (resolution rate,
+  citizen verification rate, average resolution time against a
+  72-hour target — all computed from the same real overview
+  response, no new endpoint), then analytics, the reports table
+  and user management. The map reuses the existing lazy
+  PublicMap and the public GET /api/map/complaints feed
+  (location + category + status only). No layout, flow, data,
+  backend or auth change — only the console's own skin and
+  section order. The rest of the site stays light.
 */
+
+/*
+  The live map itself is lazy: MapLibre is the heaviest
+  dependency in the app, and the console shell (sidebar, topbar,
+  KPI skeletons) must paint before the map library arrives.
+*/
+const PublicMap = lazy(() => import('../../components/map/PublicMap'));
 
 const riseVariants: Variants = {
   hidden: { opacity: 0, y: 24 },
@@ -79,13 +106,22 @@ const staggerVariants: Variants = {
 
 type Role = AdminUserData['role'];
 
-type SectionId = 'overview' | 'analytics' | 'reports' | 'users';
+type SectionId = 'map' | 'overview' | 'analytics' | 'reports' | 'users';
 
 const NAV_ITEMS: {
   id: SectionId;
   label: string;
   icon: ReactElement;
 }[] = [
+  {
+    id: 'map',
+    label: 'Live map',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+      </svg>
+    ),
+  },
   {
     id: 'overview',
     label: 'Overview',
@@ -155,9 +191,122 @@ const STAT_LABELS = [
 ] as const;
 
 /*
+  Map pin filter groups — the same status families as the public
+  map's legend, collapsed into ops-console chips. "Needs action"
+  is every status that still waits on a department; "Closed" is
+  every terminal status. Counts are computed from the fetched
+  feed, so a chip never claims pins that aren't there.
+*/
+type MapFilterId =
+  | 'all'
+  | 'needs'
+  | 'progress'
+  | 'resolved'
+  | 'verified'
+  | 'reopened'
+  | 'closed';
+
+const MAP_FILTERS: {
+  id: MapFilterId;
+  label: string;
+  dot: string;
+  test: (status: ComplaintStatus) => boolean;
+}[] = [
+  { id: 'all', label: 'All pins', dot: '#3ec6b8', test: () => true },
+  {
+    id: 'needs',
+    label: 'Needs action',
+    dot: STATUS_PIN_COLORS.submitted,
+    test: (s) =>
+      s === 'submitted' ||
+      s === 'ai_analysed' ||
+      s === 'reviewed' ||
+      s === 'under_review',
+  },
+  {
+    id: 'progress',
+    label: 'In progress',
+    dot: STATUS_PIN_COLORS.in_progress,
+    test: (s) => s === 'assigned' || s === 'in_progress',
+  },
+  { id: 'resolved', label: 'Resolved', dot: STATUS_PIN_COLORS.resolved, test: (s) => s === 'resolved' },
+  { id: 'verified', label: 'Verified', dot: STATUS_PIN_COLORS.verified, test: (s) => s === 'verified' },
+  { id: 'reopened', label: 'Reopened', dot: STATUS_PIN_COLORS.reopened, test: (s) => s === 'reopened' },
+  {
+    id: 'closed',
+    label: 'Closed',
+    dot: STATUS_PIN_COLORS.rejected,
+    test: (s) => s === 'rejected' || s === 'duplicate',
+  },
+];
+
+/*
+  Circular gauge — one inline SVG ring, no chart library. The
+  centre shows the real value in mono; the ring shows the same
+  value as a share of its scale. `fraction` null means "no data
+  yet" (ring empty, centre "—") — a gauge never invents a
+  number. The sweep is a CSS transition; the global
+  reduced-motion rule stills it.
+*/
+function Gauge({
+  fraction,
+  display,
+  label,
+  caption,
+  tone,
+}: {
+  fraction: number | null;
+  display: string;
+  label: string;
+  caption: string;
+  tone: string;
+}) {
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  const frac =
+    fraction === null ? 0 : Math.max(0, Math.min(1, fraction));
+  return (
+    <div className="flex flex-col items-center px-4 py-6 text-center">
+      <div className="relative h-28 w-28">
+        <svg viewBox="0 0 120 120" className="h-28 w-28" aria-hidden>
+          <circle
+            cx="60"
+            cy="60"
+            r={radius}
+            fill="none"
+            stroke="rgb(255 255 255 / 0.09)"
+            strokeWidth="10"
+          />
+          <circle
+            cx="60"
+            cy="60"
+            r={radius}
+            fill="none"
+            stroke={tone}
+            strokeWidth="10"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - frac)}
+            transform="rotate(-90 60 60)"
+            className="ct-gauge-ring"
+          />
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center font-mono text-2xl font-bold text-white">
+          {display}
+        </span>
+      </div>
+      <p className="mt-4 text-sm font-bold text-white">{label}</p>
+      <p className="mt-1 text-xs leading-relaxed text-console-muted">
+        {caption}
+      </p>
+    </div>
+  );
+}
+
+/*
   Labelled stat-card skeletons — the four KPI cards with their real
   labels, icon tiles and pulsing value bars, so the console never
-  shows four empty white boxes while /api/admin/overview is still
+  shows four empty boxes while /api/admin/overview is still
   answering (on a sleeping backend that takes tens of seconds).
   Used both while the session restores and while the overview loads.
 */
@@ -167,15 +316,15 @@ function StatCardSkeletons() {
       {STAT_LABELS.map((label) => (
         <div
           key={label}
-          className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]"
+          className="rounded-2xl border border-panel-line bg-panel p-5"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-tint text-brand-dark">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-bright/10 text-teal-bright">
               {STAT_ICONS[label]}
             </span>
           </div>
-          <div className="mt-4 h-9 w-16 animate-pulse rounded-md bg-line/70" />
-          <p className="mt-1 text-sm font-medium text-muted">{label}</p>
+          <div className="mt-4 h-9 w-16 animate-pulse rounded-md bg-white/10" />
+          <p className="mt-1 text-sm font-medium text-console-muted">{label}</p>
         </div>
       ))}
     </>
@@ -184,14 +333,15 @@ function StatCardSkeletons() {
 
 /*
   Admin shell while the session restores — the dark sidebar and
-  topbar with the labelled stat skeletons, so the console paints
-  at once instead of a bare "Loading your session…" line. Static
-  chrome only: no user data, no buttons that need a session.
+  topbar with the live-map skeleton and labelled stat skeletons,
+  so the console paints at once instead of a bare "Loading your
+  session…" line. Static chrome only: no user data, no buttons
+  that need a session.
 */
 function AdminLoadingShell() {
   return (
-    <div className="min-h-screen bg-paper lg:flex">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-ink lg:flex">
+    <div className="min-h-screen bg-console lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-console-deep lg:flex">
         <div className="border-b border-white/10 px-5 pb-5 pt-6">
           <Brand light tagline={false} />
         </div>
@@ -219,11 +369,6 @@ function AdminLoadingShell() {
           <ul className="space-y-1">
             <li>
               <span className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/65">
-                Live map
-              </span>
-            </li>
-            <li>
-              <span className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/65">
                 Public site
               </span>
             </li>
@@ -235,27 +380,32 @@ function AdminLoadingShell() {
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/90 backdrop-blur-md">
+        <header className="sticky top-0 z-40 border-b border-panel-line bg-console/90 backdrop-blur-md">
           <div className="flex h-[64px] items-center gap-3 px-5 sm:px-8">
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-extrabold tracking-tight text-ink">
-                Overview
+              <h1 className="truncate text-lg font-extrabold tracking-tight text-white">
+                Live map
               </h1>
-              <p className="hidden text-xs text-muted sm:block">
+              <p className="hidden text-xs text-console-muted sm:block">
                 Admin console · Every department, one view
               </p>
             </div>
-            <div className="ml-auto flex items-center gap-2 text-sm font-medium text-muted">
+            <div className="ml-auto flex items-center gap-2 text-sm font-medium text-console-muted">
               <span
                 aria-hidden
-                className="h-4 w-4 animate-spin rounded-full border-2 border-brand/20 border-t-brand"
+                className="h-4 w-4 animate-spin rounded-full border-2 border-teal-bright/20 border-t-teal-bright"
               />
               Loading your session…
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden>
+        <main className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8">
+          <div className="ct-grid-bg-dark relative h-[420px] animate-pulse overflow-hidden rounded-2xl border border-panel-line bg-panel" aria-hidden>
+            <div className="absolute bottom-3 left-3 rounded-full bg-console-deep/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90">
+              Live map · Islamabad
+            </div>
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden>
             <StatCardSkeletons />
           </div>
         </main>
@@ -274,12 +424,31 @@ function formatDate(iso: string): string {
 
 function Bar({ value, max }: { value: number; max: number }) {
   return (
-    <div className="h-2 flex-1 overflow-hidden rounded-full bg-line/70" aria-hidden>
+    <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
       <div
-        className="h-full rounded-full bg-brand"
+        className="h-full rounded-full bg-teal-bright"
         style={{ width: `${max > 0 ? Math.max(4, (value / max) * 100) : 0}%` }}
       />
     </div>
+  );
+}
+
+/*
+  Status pill for dark panels. The light STATUS_META chips fail
+  contrast on ink, so the pill is a dark chip with a dot in the
+  exact map-pin colour for the status — the colour still means
+  what the map means.
+*/
+function DarkStatusPill({ status }: { status: ComplaintStatus }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-white/85">
+      <span
+        aria-hidden
+        className="h-2 w-2 rounded-full ring-1 ring-white/30"
+        style={{ backgroundColor: STATUS_PIN_COLORS[status] }}
+      />
+      {STATUS_META[status].label}
+    </span>
   );
 }
 
@@ -295,7 +464,7 @@ export default function AdminPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState<SectionId>('overview');
+  const [activeSection, setActiveSection] = useState<SectionId>('map');
   // Re-fetch trigger for the "Try again" button on the unavailable state.
   const [retryTick, setRetryTick] = useState(0);
   // Feedback banners live at the top of the page; when one appears
@@ -306,6 +475,17 @@ export default function AdminPage() {
   const drawerRef = useRef<HTMLElement | null>(null);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
   const returnFocusRef = useRef<Element | null>(null);
+
+  // Live map feed — the same public feed as the /map page
+  // (GET /api/map/complaints, location + category + status only,
+  // migration 006's view). It loads independently of the overview:
+  // the map hero must not wait on the admin numbers, and the
+  // numbers must not wait on the map.
+  const [mapState, setMapState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  const [mapComplaints, setMapComplaints] = useState<PublicMapComplaint[]>([]);
+  const [mapRetryTick, setMapRetryTick] = useState(0);
+  const [mapFilter, setMapFilter] = useState<MapFilterId>('all');
+  const [selectedPin, setSelectedPin] = useState<PublicMapComplaint | null>(null);
 
   // Create-user form (real-time validation, same rules as sign-up)
   const [email, setEmail] = useState('');
@@ -363,13 +543,30 @@ export default function AdminPage() {
     };
   }, [accessToken, loading, retryTick]);
 
+  // Live map feed — public, no token, independent of the overview.
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPublicMap().then((result) => {
+      if (cancelled) return;
+      if (result.ok) {
+        setMapComplaints(result.complaints);
+        setMapState('ready');
+        return;
+      }
+      setMapState('unavailable');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mapRetryTick]);
+
   // Scroll-spy: the sidebar highlight follows the section actually
   // in view, not just the last nav link clicked. The last section
   // wins when the page is scrolled to the bottom (its top can never
   // reach the band, because there is no content below it).
   useEffect(() => {
     if (state !== 'ready') return;
-    const ids: SectionId[] = ['overview', 'analytics', 'reports', 'users'];
+    const ids: SectionId[] = ['map', 'overview', 'analytics', 'reports', 'users'];
     const onScroll = () => {
       const atBottom =
         window.innerHeight + window.scrollY >=
@@ -378,7 +575,7 @@ export default function AdminPage() {
         setActiveSection('users');
         return;
       }
-      let current: SectionId = 'overview';
+      let current: SectionId = 'map';
       for (const id of ids) {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top <= 120) current = id;
@@ -427,8 +624,8 @@ export default function AdminPage() {
   }, [notice, error]);
 
   // The session is still restoring — the admin shell paints at
-  // once (sidebar, topbar, labelled stat skeletons) instead of a
-  // bare line on a white page.
+  // once (sidebar, topbar, map skeleton, labelled stat skeletons)
+  // instead of a bare line on a white page.
   if (loading) return <AdminLoadingShell />;
 
   if (!user) return <Navigate to="/login" replace />;
@@ -438,21 +635,21 @@ export default function AdminPage() {
   // door and the way back to their own dashboard.
   if (state === 'forbidden') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-paper px-5 py-12 text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-console px-5 py-12 text-center">
         <div className="w-fit opacity-90">
           <LogoMark size={52} />
         </div>
-        <h2 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-ink">
+        <h2 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-white">
           Administrators only
         </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-console-muted">
           Your account doesn't carry the admin role, so the console stays
           closed. Officers work from their department queue; citizens from
           their dashboard.
         </p>
         <Link
           to="/dashboard"
-          className="mt-6 inline-block rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97]"
+          className="mt-6 inline-block rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-brand-dark active:scale-[0.97]"
         >
           Back to your dashboard
         </Link>
@@ -595,7 +792,39 @@ export default function AdminPage() {
   );
 
   const activeLabel =
-    NAV_ITEMS.find((item) => item.id === activeSection)?.label ?? 'Overview';
+    NAV_ITEMS.find((item) => item.id === activeSection)?.label ?? 'Live map';
+
+  // Map pins, filtered by the chip row above the map. The counts
+  // ride on the chips so a filter never claims pins that aren't there.
+  const filteredPins = useMemo(() => {
+    const filter = MAP_FILTERS.find((f) => f.id === mapFilter);
+    if (!filter) return mapComplaints;
+    return mapComplaints.filter((c) => filter.test(c.status));
+  }, [mapComplaints, mapFilter]);
+
+  // Circular gauges — all computed from the same real overview
+  // response the KPI cards use; no new endpoint, no invented
+  // numbers. A null value means "no data yet": the gauge shows
+  // "—" instead of a made-up zero.
+  const resolvedCount =
+    (overview?.byStatus.resolved ?? 0) + (overview?.byStatus.verified ?? 0);
+  const totalCount = overview?.totals.complaints ?? 0;
+  const resolutionRate =
+    totalCount > 0 ? resolvedCount / totalCount : null;
+  const verifiedCount = overview?.totals.verified ?? 0;
+  const awaitingCount = overview?.totals.resolvedAwaitingVerification ?? 0;
+  const verificationRate =
+    verifiedCount + awaitingCount > 0
+      ? verifiedCount / (verifiedCount + awaitingCount)
+      : null;
+  const avgHours = overview?.averageResolutionHours ?? null;
+  // Average resolution time against a 72-hour service target: the
+  // ring shows the share of the target the average case used. Over
+  // target the ring turns red; under target it stays teal.
+  const avgTimeFraction =
+    avgHours === null ? null : Math.min(avgHours / 72, 1);
+  const avgTimeTone =
+    avgHours !== null && avgHours > 72 ? '#e88a7d' : '#3ec6b8';
 
   const sidebarBody = (
     <>
@@ -642,17 +871,6 @@ export default function AdminPage() {
         <ul className="space-y-1">
           <li>
             <Link
-              to="/map"
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/65 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.853c0-.622-.504-1.125-1.125-1.125H18c-.621 0-1.125.504-1.125 1.125v4.072M6 4.853c0-.622.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v4.072M3 3.375C3 2.839 3.504 2.25 4.125 2.25h2.25C6.996 2.25 7.5 2.839 7.5 3.375v17.25c0 .536-.504 1.125-1.125 1.125H4.125C3.504 21.75 3 21.161 3 20.625V3.375z" />
-              </svg>
-              Live map
-            </Link>
-          </li>
-          <li>
-            <Link
               to="/"
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/65 transition-colors hover:bg-white/10 hover:text-white"
             >
@@ -680,9 +898,9 @@ export default function AdminPage() {
   );
 
   return (
-    <div className="min-h-screen bg-paper lg:flex">
+    <div className="min-h-screen bg-console lg:flex">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-ink lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-console-deep lg:flex">
         {sidebarBody}
       </aside>
 
@@ -697,12 +915,12 @@ export default function AdminPage() {
           <button
             aria-label="Close navigation"
             onClick={() => setSidebarOpen(false)}
-            className="absolute inset-0 bg-ink/60"
+            className="absolute inset-0 bg-console-deep/70"
           />
           <aside
             ref={drawerRef}
             tabIndex={-1}
-            className="absolute inset-y-0 left-0 flex w-64 flex-col bg-ink focus:outline-none"
+            className="absolute inset-y-0 left-0 flex w-64 flex-col bg-console-deep focus:outline-none"
           >
             {sidebarBody}
           </aside>
@@ -711,7 +929,7 @@ export default function AdminPage() {
 
       <div className="min-w-0 flex-1">
         {/* Topbar */}
-        <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/90 backdrop-blur-md">
+        <header className="sticky top-0 z-40 border-b border-panel-line bg-console/90 backdrop-blur-md">
           <div className="flex h-[64px] items-center gap-3 px-5 sm:px-8">
             <button
               type="button"
@@ -719,27 +937,27 @@ export default function AdminPage() {
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation"
               aria-expanded={sidebarOpen}
-              className="rounded-lg border border-line bg-white p-2 text-ink lg:hidden"
+              className="rounded-lg border border-white/15 bg-panel p-2 text-white lg:hidden"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
                 <path strokeLinecap="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
               </svg>
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-extrabold tracking-tight text-ink">
+              <h1 className="truncate text-lg font-extrabold tracking-tight text-white">
                 {activeLabel}
               </h1>
-              <p className="hidden text-xs text-muted sm:block">
+              <p className="hidden text-xs text-console-muted sm:block">
                 Admin console · Every department, one view
               </p>
             </div>
             <div className="ml-auto flex items-center gap-3">
-              <span className="hidden truncate text-sm text-muted md:block">
+              <span className="hidden truncate text-sm text-console-muted md:block">
                 {user.label}
               </span>
               <button
                 onClick={handleSignOut}
-                className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink transition-all hover:border-muted/50 active:scale-[0.97]"
+                className="rounded-lg border border-white/15 bg-panel px-3 py-1.5 text-sm font-medium text-white/85 transition-all hover:border-white/40 active:scale-[0.97]"
               >
                 Sign out
               </button>
@@ -751,14 +969,14 @@ export default function AdminPage() {
           variants={staggerVariants}
           initial="hidden"
           animate="show"
-          className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8"
+          className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8"
         >
           <div ref={feedbackRef}>
             {notice && (
               <motion.p
                 variants={riseVariants}
                 role="status"
-                className="rounded-2xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand-dark"
+                className="rounded-2xl border border-teal-bright/25 bg-[#0f2e2b] px-4 py-3 text-sm font-medium text-[#c9f2ec]"
               >
                 {notice}
               </motion.p>
@@ -767,7 +985,7 @@ export default function AdminPage() {
               <motion.p
                 variants={riseVariants}
                 role="alert"
-                className="mt-4 rounded-2xl bg-[#f7e3e2] px-4 py-3 text-sm font-medium text-status-red"
+                className="mt-4 rounded-2xl border border-red-bright/30 bg-[#3a1a17] px-4 py-3 text-sm font-medium text-[#f6c9c2]"
               >
                 {error}
               </motion.p>
@@ -775,20 +993,26 @@ export default function AdminPage() {
           </div>
 
           {state === 'loading' && (
-            <div
-              className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-              aria-hidden
-            >
-              <StatCardSkeletons />
-            </div>
+            <>
+              <div
+                className="ct-grid-bg-dark mt-6 h-[420px] animate-pulse overflow-hidden rounded-2xl border border-panel-line bg-panel"
+                aria-hidden
+              />
+              <div
+                className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                aria-hidden
+              >
+                <StatCardSkeletons />
+              </div>
+            </>
           )}
 
           {state === 'unavailable' && (
             <motion.div variants={riseVariants} className="mt-12 text-center">
-              <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-white">
                 The console can't be read right now
               </h2>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-console-muted">
                 The backend didn't answer — it may be waking up. Try
                 again in a moment.
               </p>
@@ -800,14 +1024,14 @@ export default function AdminPage() {
                     setUsersPending(null);
                     setRetryTick((t) => t + 1);
                   }}
-                  className="rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97]"
+                  className="rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-brand-dark active:scale-[0.97]"
                 >
                   Try again
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleSignOut()}
-                  className="rounded-xl border border-line bg-white px-5 py-3 text-sm font-semibold text-ink transition-all hover:border-muted/50 active:scale-[0.97]"
+                  className="rounded-xl border border-white/15 bg-panel px-5 py-3 text-sm font-semibold text-white/85 transition-all hover:border-white/40 active:scale-[0.97]"
                 >
                   Sign in again
                 </button>
@@ -817,11 +1041,160 @@ export default function AdminPage() {
 
           {state === 'ready' && overview && (
             <>
+              {/* Live operations map — first on the page, like the
+                  templates put their map front and centre. Same
+                  lazy PublicMap and public feed as /map; pins are
+                  location + category + status only. */}
+              <motion.section
+                variants={riseVariants}
+                id="map"
+                aria-label="Live operations map"
+                className="scroll-mt-24"
+              >
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="eyebrow flex items-center gap-2.5 text-teal-bright">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-teal-bright" aria-hidden />
+                      Live operations · Islamabad
+                    </p>
+                    <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                      The city, live.
+                    </h2>
+                  </div>
+                  <p className="font-mono text-sm text-console-muted" role="status">
+                    {mapState === 'loading'
+                      ? 'Loading the live feed…'
+                      : `${filteredPins.length} of ${mapComplaints.length} pins shown`}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter pins by status">
+                  {MAP_FILTERS.map((filter) => {
+                    const count = mapComplaints.filter((c) =>
+                      filter.test(c.status),
+                    ).length;
+                    const active = mapFilter === filter.id;
+                    return (
+                      <button
+                        key={filter.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setMapFilter(filter.id)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+                          active
+                            ? 'border-teal-bright/60 bg-teal-bright/15 text-white'
+                            : 'border-white/10 bg-panel text-console-muted hover:border-white/25 hover:text-white'
+                        }`}
+                      >
+                        <span
+                          aria-hidden
+                          className="h-2 w-2 rounded-full ring-1 ring-white/30"
+                          style={{ backgroundColor: filter.dot }}
+                        />
+                        {filter.label}
+                        <span className="font-mono font-medium opacity-75">
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {mapState === 'unavailable' && (
+                  <div
+                    role="alert"
+                    className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-bright/25 bg-[#33270f] px-4 py-3"
+                  >
+                    <p className="flex-1 text-sm leading-relaxed text-[#f3d9a4]">
+                      The map feed didn't answer — the map itself is live,
+                      so try again in a moment.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMapState('loading');
+                        setMapRetryTick((t) => t + 1);
+                      }}
+                      className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-brand-dark active:scale-[0.97]"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
+
+                <div className="relative mt-4 h-[420px] overflow-hidden rounded-2xl border border-panel-line sm:h-[480px] lg:h-[520px]">
+                  {mapState === 'loading' ? (
+                    <div
+                      className="ct-grid-bg-dark relative h-full w-full animate-pulse overflow-hidden bg-panel"
+                      aria-hidden
+                    >
+                      <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-console-deep/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90">
+                        Live map · Islamabad
+                      </div>
+                    </div>
+                  ) : (
+                    <Suspense
+                      fallback={
+                        <div
+                          aria-hidden
+                          className="ct-grid-bg-dark relative h-full w-full overflow-hidden bg-panel"
+                        >
+                          <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-console-deep/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90">
+                            Live map · Islamabad
+                          </div>
+                        </div>
+                      }
+                    >
+                      <PublicMap
+                        complaints={filteredPins}
+                        selectedId={selectedPin?.id ?? null}
+                        onSelect={setSelectedPin}
+                      />
+                    </Suspense>
+                  )}
+                  {selectedPin && (
+                    <div className="absolute bottom-3 left-3 right-3 rounded-2xl border border-white/10 bg-console-deep/95 p-4 shadow-[0_18px_38px_-18px_rgb(0_0_0/0.7)] backdrop-blur sm:right-auto sm:w-[340px]">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-teal-bright">
+                            {CATEGORY_LABELS[selectedPin.category] ?? selectedPin.category}
+                          </p>
+                          <p className="mt-1 text-sm font-semibold text-white">
+                            {selectedPin.area_label ?? 'Islamabad'}
+                          </p>
+                          <p className="mt-0.5 font-mono text-xs text-console-muted">
+                            {formatDate(selectedPin.created_at)}
+                          </p>
+                        </div>
+                        <DarkStatusPill status={selectedPin.status} />
+                      </div>
+                      <p className="mt-3 text-xs leading-relaxed text-console-muted">
+                        Public record — location, category and status only.
+                        Who reported it stays private.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPin(null)}
+                        className="mt-3 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/85 transition-colors hover:border-white/40"
+                      >
+                        Clear selection
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <p className="mt-3 text-xs text-console-muted">
+                  Pins come from the public feed — location, category and
+                  status only. The map itself is the same live Islamabad
+                  map citizens see.
+                </p>
+              </motion.section>
+
+              {/* KPI stat cards */}
               <motion.section
                 variants={riseVariants}
                 id="overview"
                 aria-label="Platform totals"
-                className="grid scroll-mt-24 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                className="mt-8 grid scroll-mt-24 gap-4 sm:grid-cols-2 lg:grid-cols-4"
               >
                 {[
                   { label: 'Total reports', value: overview.totals.complaints },
@@ -834,40 +1207,86 @@ export default function AdminPage() {
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]"
+                    className="rounded-2xl border border-panel-line bg-panel p-5"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-tint text-brand-dark">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-bright/10 text-teal-bright">
                         {STAT_ICONS[stat.label]}
                       </span>
                     </div>
-                    <p className="mt-4 font-mono text-4xl font-extrabold tracking-tight text-ink">
+                    <p className="mt-4 font-mono text-4xl font-extrabold tracking-tight text-white">
                       {stat.value}
                     </p>
-                    <p className="mt-1 text-sm font-medium text-muted">
+                    <p className="mt-1 text-sm font-medium text-console-muted">
                       {stat.label}
                     </p>
                   </div>
                 ))}
               </motion.section>
 
+              {/* Circular gauges — resolution rate, citizen
+                  verification rate, average resolution time against
+                  a 72-hour target. All from the real overview
+                  response; a gauge with no data yet shows "—". */}
+              <motion.section
+                variants={riseVariants}
+                aria-label="Performance gauges"
+                className="mt-4 grid gap-4 rounded-2xl border border-panel-line bg-panel sm:grid-cols-3"
+              >
+                <Gauge
+                  fraction={resolutionRate}
+                  display={
+                    resolutionRate === null
+                      ? '—'
+                      : `${Math.round(resolutionRate * 100)}%`
+                  }
+                  label="Resolution rate"
+                  caption="Resolved + verified, of all reports filed"
+                  tone="#3ec6b8"
+                />
+                <Gauge
+                  fraction={verificationRate}
+                  display={
+                    verificationRate === null
+                      ? '—'
+                      : `${Math.round(verificationRate * 100)}%`
+                  }
+                  label="Citizen verification"
+                  caption="Verified, of all reports that reached resolved"
+                  tone="#3ec6b8"
+                />
+                <Gauge
+                  fraction={avgTimeFraction}
+                  display={avgHours === null ? '—' : `${avgHours}h`}
+                  label="Avg. time to resolved"
+                  caption={
+                    avgHours === null
+                      ? 'No resolved report yet to measure'
+                      : avgHours > 72
+                        ? 'Over the 72-hour service target'
+                        : 'Share of the 72-hour service target used'
+                  }
+                  tone={avgTimeTone}
+                />
+              </motion.section>
+
               <div id="analytics" className="mt-6 grid scroll-mt-24 items-start gap-6 lg:grid-cols-2">
                 <motion.section
                   variants={riseVariants}
                   aria-label="Reports by department"
-                  className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+                  className="rounded-2xl border border-panel-line bg-panel p-5 sm:p-6"
                 >
-                  <h2 className="text-base font-extrabold tracking-tight text-ink">
+                  <h2 className="text-base font-extrabold tracking-tight text-white">
                     Reports by department
                   </h2>
                   <ul className="mt-4 space-y-3">
                     {overview.byDepartment.map((dept) => (
                       <li key={dept.department}>
                         <div className="flex items-baseline justify-between gap-3 text-sm">
-                          <span className="font-semibold text-ink">
+                          <span className="font-semibold text-white">
                             {dept.department}
                           </span>
-                          <span className="text-muted">
+                          <span className="text-console-muted">
                             {dept.total} total · {dept.active} active ·{' '}
                             {dept.resolved} resolved
                           </span>
@@ -878,7 +1297,7 @@ export default function AdminPage() {
                       </li>
                     ))}
                     {overview.byDepartment.length === 0 && (
-                      <li className="text-sm text-muted">
+                      <li className="text-sm text-console-muted">
                         No reports filed yet.
                       </li>
                     )}
@@ -888,40 +1307,40 @@ export default function AdminPage() {
                 <motion.section
                   variants={riseVariants}
                   aria-label="Analytics"
-                  className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+                  className="rounded-2xl border border-panel-line bg-panel p-5 sm:p-6"
                 >
-                  <h2 className="text-base font-extrabold tracking-tight text-ink">
+                  <h2 className="text-base font-extrabold tracking-tight text-white">
                     Analytics
                   </h2>
                   <dl className="mt-4 space-y-3 text-sm">
                     <div className="flex items-baseline justify-between gap-3">
-                      <dt className="font-medium text-muted">
+                      <dt className="font-medium text-console-muted">
                         Average time to resolved
                       </dt>
-                      <dd className="font-bold text-ink">
+                      <dd className="font-bold text-white">
                         {overview.averageResolutionHours === null
                           ? '—'
                           : `${overview.averageResolutionHours} hours`}
                       </dd>
                     </div>
                     <div className="flex items-baseline justify-between gap-3">
-                      <dt className="font-medium text-muted">Closed reports</dt>
-                      <dd className="font-bold text-ink">
+                      <dt className="font-medium text-console-muted">Closed reports</dt>
+                      <dd className="font-bold text-white">
                         {overview.totals.closed}
                       </dd>
                     </div>
                   </dl>
-                  <h3 className="mt-5 text-sm font-extrabold tracking-tight text-ink">
+                  <h3 className="mt-5 text-sm font-extrabold tracking-tight text-white">
                     By category
                   </h3>
                   <ul className="mt-3 space-y-3">
                     {overview.byCategory.map((cat) => (
                       <li key={cat.category}>
                         <div className="flex items-baseline justify-between gap-3 text-sm">
-                          <span className="font-semibold text-ink">
+                          <span className="font-semibold text-white">
                             {CATEGORY_LABELS[cat.category] ?? cat.category}
                           </span>
-                          <span className="text-muted">{cat.total}</span>
+                          <span className="text-console-muted">{cat.total}</span>
                         </div>
                         <div className="mt-1.5 flex">
                           <Bar value={cat.total} max={maxCategory} />
@@ -929,22 +1348,22 @@ export default function AdminPage() {
                       </li>
                     ))}
                   </ul>
-                  <h3 className="mt-5 text-sm font-extrabold tracking-tight text-ink">
+                  <h3 className="mt-5 text-sm font-extrabold tracking-tight text-white">
                     Hotspot areas
                   </h3>
                   {overview.hotspots.length > 0 ? (
-                    <ul className="mt-2 space-y-1.5 text-sm text-muted">
+                    <ul className="mt-2 space-y-1.5 text-sm text-console-muted">
                       {overview.hotspots.map((spot) => (
                         <li key={spot.area} className="flex justify-between gap-3">
                           <span>{spot.area}</span>
-                          <span className="font-semibold text-ink">
+                          <span className="font-semibold text-white">
                             {spot.total} reports
                           </span>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-2 text-sm text-muted">
+                    <p className="mt-2 text-sm text-console-muted">
                       No area has reports yet.
                     </p>
                   )}
@@ -955,20 +1374,20 @@ export default function AdminPage() {
                 variants={riseVariants}
                 id="reports"
                 aria-label="Recent reports"
-                className="mt-6 scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]"
+                className="mt-6 scroll-mt-24 overflow-hidden rounded-2xl border border-panel-line bg-panel"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5 sm:px-6">
-                  <h2 className="text-base font-extrabold tracking-tight text-ink">
+                  <h2 className="text-base font-extrabold tracking-tight text-white">
                     Reports across departments
                   </h2>
-                  <p className="text-xs font-medium text-muted">
+                  <p className="text-xs font-medium text-console-muted">
                     Latest {overview.recent.length} reports
                   </p>
                 </div>
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full min-w-[760px] border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-y border-line bg-paper/70 text-[11px] font-bold uppercase tracking-wide text-muted">
+                      <tr className="border-y border-white/10 bg-white/[0.04] text-[11px] font-bold uppercase tracking-wide text-console-muted">
                         <th scope="col" className="px-5 py-3 sm:px-6">Report</th>
                         <th scope="col" className="px-3 py-3">Category</th>
                         <th scope="col" className="px-3 py-3">Department</th>
@@ -977,36 +1396,32 @@ export default function AdminPage() {
                         <th scope="col" className="px-5 py-3 text-right sm:px-6">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-line/80">
+                    <tbody className="divide-y divide-white/[0.06]">
                       {overview.recent.map((row) => (
-                        <tr key={row.id} className="transition-colors hover:bg-paper/60">
-                          <td className="max-w-[260px] px-5 py-3.5 font-semibold text-ink sm:px-6">
+                        <tr key={row.id} className="transition-colors hover:bg-white/[0.03]">
+                          <td className="max-w-[260px] px-5 py-3.5 font-semibold text-white sm:px-6">
                             <span className="block truncate">{row.title}</span>
                           </td>
-                          <td className="whitespace-nowrap px-3 py-3.5 text-muted">
+                          <td className="whitespace-nowrap px-3 py-3.5 text-console-muted">
                             {CATEGORY_LABELS[row.category] ?? row.category}
                           </td>
-                          <td className="whitespace-nowrap px-3 py-3.5 text-muted">
+                          <td className="whitespace-nowrap px-3 py-3.5 text-console-muted">
                             {row.department}
                           </td>
-                          <td className="whitespace-nowrap px-3 py-3.5 text-muted">
+                          <td className="whitespace-nowrap px-3 py-3.5 text-console-muted">
                             {row.area_label ?? '—'}
                           </td>
-                          <td className="whitespace-nowrap px-3 py-3.5 text-muted">
+                          <td className="whitespace-nowrap px-3 py-3.5 text-console-muted">
                             {formatDate(row.created_at)}
                           </td>
                           <td className="px-5 py-3.5 text-right sm:px-6">
-                            <span
-                              className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${STATUS_META[row.status].chip}`}
-                            >
-                              {STATUS_META[row.status].label}
-                            </span>
+                            <DarkStatusPill status={row.status} />
                           </td>
                         </tr>
                       ))}
                       {overview.recent.length === 0 && (
                         <tr>
-                          <td colSpan={6} className="px-5 py-4 text-sm text-muted sm:px-6">
+                          <td colSpan={6} className="px-5 py-4 text-sm text-console-muted sm:px-6">
                             No reports filed yet.
                           </td>
                         </tr>
@@ -1020,31 +1435,31 @@ export default function AdminPage() {
                 variants={riseVariants}
                 id="users"
                 aria-label="User management"
-                className="mt-6 scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+                className="mt-6 scroll-mt-24 rounded-2xl border border-panel-line bg-panel p-5 sm:p-6"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-base font-extrabold tracking-tight text-ink">
+                  <h2 className="text-base font-extrabold tracking-tight text-white">
                     User management
                   </h2>
-                  <p className="text-xs font-medium text-muted">
+                  <p className="text-xs font-medium text-console-muted">
                     {users.length} {users.length === 1 ? 'account' : 'accounts'}
                   </p>
                 </div>
                 {usersPending ? (
-                  <p className="mt-4 rounded-xl bg-[#fbf3df] px-4 py-3 text-sm leading-relaxed text-status-amber">
+                  <p className="mt-4 rounded-xl border border-amber-bright/25 bg-[#33270f] px-4 py-3 text-sm leading-relaxed text-[#f3d9a4]">
                     {usersPending}
                   </p>
                 ) : (
                   <>
                     <form
-                      className="mt-4 grid gap-4 rounded-2xl bg-paper p-4 sm:grid-cols-2"
+                      className="mt-4 grid gap-4 rounded-2xl bg-white/[0.03] p-4 sm:grid-cols-2"
                       onSubmit={(e) => {
                         e.preventDefault();
                         void handleCreate();
                       }}
                     >
                       <label className="block">
-                        <span className="text-xs font-bold uppercase tracking-wide text-muted">
+                        <span className="text-xs font-bold uppercase tracking-wide text-console-muted">
                           Email
                         </span>
                         <input
@@ -1052,23 +1467,23 @@ export default function AdminPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="officer@example.com"
-                          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-console px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
                         />
                         {emailError && (
-                          <span role="alert" className="mt-1 block text-xs font-medium text-status-red">
+                          <span role="alert" className="mt-1 block text-xs font-medium text-red-bright">
                             {emailError}
                           </span>
                         )}
                       </label>
                       <label className="block">
-                        <span className="text-xs font-bold uppercase tracking-wide text-muted">
+                        <span className="text-xs font-bold uppercase tracking-wide text-console-muted">
                           Temporary password
                         </span>
                         <input
                           type="password"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-console px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
                         />
                         <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
                           {PASSWORD_RULES.map((rule) => (
@@ -1076,8 +1491,8 @@ export default function AdminPage() {
                               key={rule.label}
                               className={
                                 rule.test(password)
-                                  ? 'font-semibold text-brand-dark'
-                                  : 'text-muted'
+                                  ? 'font-semibold text-teal-bright'
+                                  : 'text-console-muted'
                               }
                             >
                               {rule.test(password) ? '✓' : '○'} {rule.label}
@@ -1086,13 +1501,13 @@ export default function AdminPage() {
                         </span>
                       </label>
                       <label className="block">
-                        <span className="text-xs font-bold uppercase tracking-wide text-muted">
+                        <span className="text-xs font-bold uppercase tracking-wide text-console-muted">
                           Role
                         </span>
                         <select
                           value={role}
                           onChange={(e) => setRole(e.target.value as Role)}
-                          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-console px-3.5 py-2.5 text-sm font-medium text-white focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
                         >
                           <option value="officer">Officer</option>
                           <option value="admin">Admin</option>
@@ -1100,14 +1515,14 @@ export default function AdminPage() {
                         </select>
                       </label>
                       <label className="block">
-                        <span className="text-xs font-bold uppercase tracking-wide text-muted">
+                        <span className="text-xs font-bold uppercase tracking-wide text-console-muted">
                           Department
                         </span>
                         <select
                           value={department}
                           disabled={role !== 'officer'}
                           onChange={(e) => setDepartment(e.target.value)}
-                          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-50"
+                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-console px-3.5 py-2.5 text-sm font-medium text-white focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25 disabled:opacity-50"
                         >
                           {DEPARTMENTS.map((d) => (
                             <option key={d} value={d}>
@@ -1130,14 +1545,14 @@ export default function AdminPage() {
                     <div className="mt-5 overflow-x-auto">
                       <table className="w-full min-w-[720px] border-collapse text-left text-sm">
                         <thead>
-                          <tr className="border-y border-line bg-paper/70 text-[11px] font-bold uppercase tracking-wide text-muted">
+                          <tr className="border-y border-white/10 bg-white/[0.04] text-[11px] font-bold uppercase tracking-wide text-console-muted">
                             <th scope="col" className="px-3 py-3">User</th>
                             <th scope="col" className="px-3 py-3">Role</th>
                             <th scope="col" className="px-3 py-3">Department</th>
                             <th scope="col" className="px-3 py-3 text-right">Action</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-line/80">
+                        <tbody className="divide-y divide-white/[0.06]">
                           {users.map((target) => {
                             const draft = drafts[target.id] ?? {
                               role: target.role,
@@ -1150,12 +1565,12 @@ export default function AdminPage() {
                             const isSelf = target.id === user.id;
                             return (
                               <Fragment key={target.id}>
-                              <tr className="transition-colors hover:bg-paper/60">
+                              <tr className="transition-colors hover:bg-white/[0.03]">
                                 <td className="min-w-[220px] px-3 py-3.5">
-                                  <p className="truncate font-semibold text-ink">
+                                  <p className="truncate font-semibold text-white">
                                     {target.email ?? target.full_name ?? target.id}
                                   </p>
-                                  <p className="text-xs text-muted">
+                                  <p className="text-xs text-console-muted">
                                     {target.role}
                                     {target.department
                                       ? ` · ${target.department}`
@@ -1176,7 +1591,7 @@ export default function AdminPage() {
                                         },
                                       }))
                                     }
-                                    className="rounded-lg border border-line bg-white px-2.5 py-2 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                                    className="rounded-lg border border-white/10 bg-console px-2.5 py-2 text-sm font-medium text-white focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
                                   >
                                     <option value="citizen">Citizen</option>
                                     <option value="officer">Officer</option>
@@ -1197,7 +1612,7 @@ export default function AdminPage() {
                                         },
                                       }))
                                     }
-                                    className="w-full max-w-[220px] rounded-lg border border-line bg-white px-2.5 py-2 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:opacity-50"
+                                    className="w-full max-w-[220px] rounded-lg border border-white/10 bg-console px-2.5 py-2 text-sm font-medium text-white focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25 disabled:opacity-50"
                                   >
                                     {DEPARTMENTS.map((d) => (
                                       <option key={d} value={d}>
@@ -1212,13 +1627,13 @@ export default function AdminPage() {
                                       type="button"
                                       disabled={!changed || savingId === target.id}
                                       onClick={() => void handleSaveUser(target)}
-                                      className="rounded-lg bg-ink px-3.5 py-2 text-sm font-semibold text-white transition-all hover:bg-navy active:scale-[0.97] disabled:opacity-40"
+                                      className="rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white transition-all hover:bg-brand-dark active:scale-[0.97] disabled:opacity-40"
                                     >
                                       {savingId === target.id ? 'Saving…' : 'Save'}
                                     </button>
                                     {isSelf ? (
                                       <span
-                                        className="max-w-[150px] text-left text-xs font-medium leading-tight text-muted"
+                                        className="max-w-[150px] text-left text-xs font-medium leading-tight text-console-muted"
                                         title="You cannot delete your own account — ask another admin to remove it."
                                       >
                                         Your account — can't delete
@@ -1228,7 +1643,7 @@ export default function AdminPage() {
                                         type="button"
                                         disabled={deletingId !== null}
                                         onClick={() => setConfirmDeleteId(target.id)}
-                                        className="rounded-lg border border-status-red/40 bg-white px-3.5 py-2 text-sm font-semibold text-status-red transition-all hover:bg-[#f7e3e2]/60 active:scale-[0.97] disabled:opacity-40"
+                                        className="rounded-lg border border-red-bright/40 bg-transparent px-3.5 py-2 text-sm font-semibold text-red-bright transition-all hover:bg-red-bright/10 active:scale-[0.97] disabled:opacity-40"
                                       >
                                         Delete
                                       </button>
@@ -1239,11 +1654,11 @@ export default function AdminPage() {
                               {confirmDeleteId === target.id && (
                                 <tr>
                                   <td colSpan={4} className="px-3 py-3">
-                                    <div className="rounded-xl border border-status-red/30 bg-[#f7e3e2]/60 px-4 py-4">
-                                      <p className="text-sm font-bold text-status-red">
+                                    <div className="rounded-xl border border-red-bright/30 bg-red-bright/10 px-4 py-4">
+                                      <p className="text-sm font-bold text-red-bright">
                                         Delete {target.email ?? 'this user'}?
                                       </p>
-                                      <p className="mt-1 text-sm leading-relaxed text-status-red/90">
+                                      <p className="mt-1 text-sm leading-relaxed text-red-bright/90">
                                         This permanently deletes the account,
                                         all of their reports, and their
                                         photos — every report they filed and
@@ -1255,7 +1670,7 @@ export default function AdminPage() {
                                           type="button"
                                           disabled={deletingId === target.id}
                                           onClick={() => void handleDeleteUser(target)}
-                                          className="rounded-lg bg-status-red px-3.5 py-2 text-sm font-bold text-white transition-all hover:brightness-95 active:scale-[0.97] disabled:opacity-50"
+                                          className="rounded-lg bg-red-bright px-3.5 py-2 text-sm font-bold text-console-deep transition-all hover:brightness-95 active:scale-[0.97] disabled:opacity-50"
                                         >
                                           {deletingId === target.id
                                             ? 'Deleting…'
@@ -1265,7 +1680,7 @@ export default function AdminPage() {
                                           type="button"
                                           disabled={deletingId === target.id}
                                           onClick={() => setConfirmDeleteId(null)}
-                                          className="rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold text-ink transition-all hover:border-muted/50 active:scale-[0.97] disabled:opacity-50"
+                                          className="rounded-lg border border-white/15 bg-panel px-3.5 py-2 text-sm font-semibold text-white/85 transition-all hover:border-white/40 disabled:opacity-50"
                                         >
                                           Cancel
                                         </button>
@@ -1279,7 +1694,7 @@ export default function AdminPage() {
                           })}
                           {users.length === 0 && (
                             <tr>
-                              <td colSpan={4} className="px-3 py-4 text-sm text-muted">
+                              <td colSpan={4} className="px-3 py-4 text-sm text-console-muted">
                                 No profiles yet.
                               </td>
                             </tr>
@@ -1295,7 +1710,7 @@ export default function AdminPage() {
 
           <motion.p
             variants={riseVariants}
-            className="mt-8 text-center text-xs leading-relaxed text-muted"
+            className="mt-8 text-center text-xs leading-relaxed text-console-muted"
           >
             CivicTrace — every number above is computed from real rows.
             <br />
