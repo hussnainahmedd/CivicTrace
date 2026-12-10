@@ -3,7 +3,10 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion, type Variants } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
 import { fetchRole, revalidateRole } from '../../features/auth/routeByRole';
-import { readCachedRole } from '../../features/auth/roleCache';
+import {
+  readCachedRole,
+  sessionKeyForToken,
+} from '../../features/auth/roleCache';
 import { listMyComplaints } from '../../services/complaints';
 import {
   ACTIVE_STATUSES,
@@ -140,6 +143,14 @@ export default function DashboardPage() {
   // still routes an officer/admin home if the role turns out to
   // be one.
   const [role, setRole] = useState<RoleState>('pending');
+  // True only once a network read has returned the role. A role
+  // that came from the cache — or an 'unknown' fallback after a
+  // failed read — is NOT confirmed, and the re-check below keeps
+  // asking until one succeeds. (2026-12-10: the backend went down
+  // with a Render hibernate-wake-error and every role read failed;
+  // the old code only re-checked an 'unknown' role, so a cached
+  // 'citizen' was trusted forever with no retry at all.)
+  const [roleConfirmed, setRoleConfirmed] = useState(false);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [dataState, setDataState] = useState<'loading' | 'ready' | 'unavailable'>(
     'loading',
@@ -158,15 +169,26 @@ export default function DashboardPage() {
       setRole('unknown');
       return;
     }
-    const cached = readCachedRole(user.id);
+    // A new token means a new session: whatever was confirmed
+    // under the old token is unconfirmed until a fresh read says
+    // otherwise, so the re-check below restarts.
+    setRoleConfirmed(false);
+    // The cache only answers for this exact session (token) — a
+    // sign-in or a token refresh misses here and the role is read
+    // fresh from the database.
+    const cached = readCachedRole(user.id, sessionKeyForToken(accessToken));
     if (cached) {
       // Instant route from the cache — no network wait at all —
-      // and the fresh role is revalidated in the background.
+      // and the fresh role is revalidated in the background. The
+      // cached role is NOT confirmed: if this one-shot re-check
+      // cannot reach the server, the interval below keeps asking
+      // until it can — a stale cache never settles the role.
       setRole(cached.role as RoleState);
       let cancelled = false;
       void revalidateRole(accessToken, user.id).then((fresh) => {
-        if (!cancelled && fresh && fresh !== cached.role) {
+        if (!cancelled && fresh) {
           setRole(fresh as RoleState);
+          setRoleConfirmed(true);
         }
       });
       return () => {
@@ -174,10 +196,11 @@ export default function DashboardPage() {
       };
     }
     let cancelled = false;
-    void fetchRole(accessToken, user.id).then((fetchedRole) => {
+    void fetchRole(accessToken, user.id).then(({ role: fetchedRole }) => {
       if (cancelled) return;
       if (fetchedRole) {
         setRole(fetchedRole as RoleState);
+        setRoleConfirmed(true);
         return;
       }
       // Role unreadable — fall back to the citizen view instead
@@ -191,20 +214,24 @@ export default function DashboardPage() {
     };
   }, [loading, user, accessToken]);
 
-  // While the role is unknown (unreadable — cold backend), keep
+  // While the role is not confirmed by a fresh network read —
+  // unreadable ('unknown') OR served from the cache — keep
   // re-checking in the background so an officer/admin is still
-  // routed home as soon as the backend answers, instead of sitting
-  // on the citizen fallback forever. A citizen's re-check returns
-  // 'citizen' and the interval stops itself.
+  // routed home as soon as the backend answers, instead of
+  // sitting on a stale role forever. A confirmed citizen's
+  // re-check returns 'citizen' and the interval stops itself.
   useEffect(() => {
-    if (loading || !user || !accessToken || role !== 'unknown') return;
+    if (loading || !user || !accessToken || roleConfirmed) return;
     const id = window.setInterval(() => {
       void revalidateRole(accessToken, user.id).then((fresh) => {
-        if (fresh) setRole(fresh as RoleState);
+        if (fresh) {
+          setRole(fresh as RoleState);
+          setRoleConfirmed(true);
+        }
       });
     }, 15000);
     return () => window.clearInterval(id);
-  }, [loading, user, accessToken, role]);
+  }, [loading, user, accessToken, roleConfirmed]);
 
   useEffect(() => {
     if (!user) return;
@@ -272,7 +299,7 @@ export default function DashboardPage() {
               {user.label}
             </span>
             <span className="rounded-full bg-brand-tint px-2.5 py-1 text-xs font-semibold text-brand-dark">
-              {role === 'unknown' ? 'citizen' : role}
+              {role === 'unknown' ? 'checking…' : role}
             </span>
             <button
               onClick={handleSignOut}
@@ -290,6 +317,20 @@ export default function DashboardPage() {
         animate="show"
         className="mx-auto w-full max-w-6xl px-5 py-9 sm:px-8 lg:py-11"
       >
+        {/* The role could not be confirmed — the server isn't
+            answering — so this citizen view is a fallback, not a
+            verdict. Say so, and keep retrying in the background. */}
+        {role === 'unknown' && (
+          <motion.div
+            variants={riseVariants}
+            className="mb-6 rounded-xl border border-status-amber/40 bg-status-amber/5 px-4 py-3 text-sm leading-relaxed text-status-amber"
+            role="status"
+          >
+            We couldn&apos;t confirm your account type yet — the server
+            isn&apos;t answering. Checking again in the background; your
+            reports below are still yours.
+          </motion.div>
+        )}
         {/* Greeting */}
         <motion.div variants={riseVariants}>
           <p className="eyebrow text-brand">{today}</p>

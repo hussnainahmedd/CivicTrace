@@ -3,6 +3,7 @@ import { fetchMyProfile } from '../../services/api';
 import {
   clearCachedRole,
   readCachedRole,
+  sessionKeyForToken,
   writeCachedRole,
 } from './roleCache';
 
@@ -25,6 +26,13 @@ export { clearCachedRole };
   /dashboard, where DashboardPage still redirects officers/admins
   once the role resolves — and a successful sign-in never leaves
   the user stuck on the login page.
+
+  Self-healing (2026-12-10): the backend itself went down (Render
+  503 hibernate-wake-error) and every role read failed — so a
+  cache-hit route is NEVER trusted blindly: after a cached route,
+  the role is re-read in the background and the user is moved to
+  the right home if the fresh role differs. A cached role is a
+  shortcut for speed, not the truth.
 */
 
 /** Home route for a role: admins to the console, officers to the queue, everyone else to the citizen dashboard. */
@@ -32,6 +40,16 @@ export function routeForRole(role: string | null | undefined): string {
   if (role === 'admin') return '/admin';
   if (role === 'officer') return '/officer';
   return '/dashboard';
+}
+
+export interface RoleRead {
+  role: string | null;
+  /**
+   * True when the role came from the sessionStorage cache and no
+   * network call was made — the caller must treat it as
+   * unconfirmed and revalidate it in the background.
+   */
+  fromCache: boolean;
 }
 
 /**
@@ -44,17 +62,21 @@ export function routeForRole(role: string | null | undefined): string {
 export async function fetchRole(
   accessToken: string | null,
   userId?: string | null,
-): Promise<string | null> {
-  if (!accessToken) return null;
+): Promise<RoleRead> {
+  if (!accessToken) return { role: null, fromCache: false };
+  const sessionKey = sessionKeyForToken(accessToken);
   if (userId) {
-    const cached = readCachedRole(userId);
-    if (cached) return cached.role;
+    // The cache only answers for the exact session (token) the
+    // role was read under — a new sign-in or a token refresh
+    // misses here and the role is read fresh from the database.
+    const cached = readCachedRole(userId, sessionKey);
+    if (cached) return { role: cached.role, fromCache: true };
   }
   const profile = await fetchMyProfile(accessToken);
   if (profile && userId) {
-    writeCachedRole(userId, profile.role, profile.department);
+    writeCachedRole(userId, profile.role, profile.department, sessionKey);
   }
-  return profile?.role ?? null;
+  return { role: profile?.role ?? null, fromCache: false };
 }
 
 /**
@@ -70,20 +92,35 @@ export async function revalidateRole(
   if (!accessToken || !userId) return null;
   const profile = await fetchMyProfile(accessToken);
   if (!profile) return null;
-  writeCachedRole(userId, profile.role, profile.department);
+  writeCachedRole(
+    userId,
+    profile.role,
+    profile.department,
+    sessionKeyForToken(accessToken),
+  );
   return profile.role;
 }
 
 /**
  * After a successful sign-in, navigate straight to that role's home.
  * Always navigates somewhere — never leaves the user on the login
- * page after a successful sign-in.
+ * page after a successful sign-in. When the route came from the
+ * cache, the role is re-read in the background and the user is
+ * moved to the right home if the fresh role differs — a cached
+ * role must never overrule a fresh network read.
  */
 export async function navigateAfterSignIn(
   navigate: NavigateFunction,
   accessToken: string | null,
   userId?: string | null,
 ): Promise<void> {
-  const role = await fetchRole(accessToken, userId);
+  const { role, fromCache } = await fetchRole(accessToken, userId);
   navigate(routeForRole(role), { replace: true });
+  if (fromCache && accessToken && userId) {
+    void revalidateRole(accessToken, userId).then((fresh) => {
+      if (fresh && fresh !== role) {
+        navigate(routeForRole(fresh), { replace: true });
+      }
+    });
+  }
 }

@@ -72,6 +72,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data: listener } = supabase.auth.onAuthStateChange(
           (_event, session) => {
             const sessionUser = session?.user;
+            // The session is gone — from any cause, not just the
+            // Sign out button — so the cached role goes with it.
+            // A later sign-in must never reuse the old session's
+            // role, even for the same account.
+            if (!session) clearCachedRole();
             setAccessToken(session?.access_token ?? null);
             setUser(
               sessionUser
