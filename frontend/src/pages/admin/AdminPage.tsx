@@ -23,6 +23,7 @@ import {
 import { PASSWORD_RULES, validateEmail } from '../../utils/validators';
 import Brand from '../../components/common/Brand';
 import LogoMark from '../../components/common/Logo';
+import { useAdminTheme } from './useAdminTheme';
 
 /*
   Admin console (Day 6) with analytics (Day 8) and user
@@ -81,6 +82,17 @@ import LogoMark from '../../components/common/Logo';
   (location + category + status only). No layout, flow, data,
   backend or auth change — only the console's own skin and
   section order. The rest of the site stays light.
+
+  Theme toggle 2026-12-10 (owner's direction): the console
+  ships dark and the topbar toggle switches it to a bright
+  theme (paper, ink, brand teal — the previous light admin).
+  The choice persists in localStorage; every console colour is
+  a --ct-* runtime variable in styles/index.css (dark defaults,
+  bright set under [data-admin-theme="light"]), so no colour in
+  this file is hardcoded to one background — including the
+  status pills, banners, inputs, skeletons and gauge rings.
+  The only white-on-colour text left is on brand-teal buttons,
+  which pass contrast in both themes.
 */
 
 /*
@@ -274,7 +286,7 @@ function Gauge({
             cy="60"
             r={radius}
             fill="none"
-            stroke="rgb(255 255 255 / 0.09)"
+            className="stroke-console-track"
             strokeWidth="10"
           />
           <circle
@@ -282,7 +294,7 @@ function Gauge({
             cy="60"
             r={radius}
             fill="none"
-            stroke={tone}
+            style={{ stroke: tone }}
             strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray={circumference}
@@ -291,11 +303,11 @@ function Gauge({
             className="ct-gauge-ring"
           />
         </svg>
-        <span className="absolute inset-0 flex items-center justify-center font-mono text-2xl font-bold text-white">
+        <span className="absolute inset-0 flex items-center justify-center font-mono text-2xl font-bold text-console-text">
           {display}
         </span>
       </div>
-      <p className="mt-4 text-sm font-bold text-white">{label}</p>
+      <p className="mt-4 text-sm font-bold text-console-text">{label}</p>
       <p className="mt-1 text-xs leading-relaxed text-console-muted">
         {caption}
       </p>
@@ -323,7 +335,7 @@ function StatCardSkeletons() {
               {STAT_ICONS[label]}
             </span>
           </div>
-          <div className="mt-4 h-9 w-16 animate-pulse rounded-md bg-white/10" />
+          <div className="mt-4 h-9 w-16 animate-pulse rounded-md bg-console-skeleton" />
           <p className="mt-1 text-sm font-medium text-console-muted">{label}</p>
         </div>
       ))}
@@ -339,14 +351,15 @@ function StatCardSkeletons() {
   that need a session.
 */
 function AdminLoadingShell() {
+  const [theme] = useAdminTheme();
   return (
-    <div className="min-h-screen bg-console lg:flex">
+    <div data-admin-theme={theme} className="min-h-screen bg-console text-console-text lg:flex">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-console-deep lg:flex">
-        <div className="border-b border-white/10 px-5 pb-5 pt-6">
-          <Brand light tagline={false} />
+        <div className="border-b border-panel-line px-5 pb-5 pt-6">
+          <Brand light={theme === 'dark'} tagline={false} />
         </div>
         <nav aria-label="Admin sections" className="flex-1 overflow-y-auto px-3 py-4">
-          <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">
+          <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-console-faint">
             Console
           </p>
           <ul className="space-y-1">
@@ -354,7 +367,7 @@ function AdminLoadingShell() {
               <li key={item.id}>
                 <span
                   className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold ${
-                    i === 0 ? 'bg-brand text-white' : 'text-white/65'
+                    i === 0 ? 'bg-brand text-white' : 'text-console-muted'
                   }`}
                 >
                   <span aria-hidden>{item.icon}</span>
@@ -363,27 +376,27 @@ function AdminLoadingShell() {
               </li>
             ))}
           </ul>
-          <p className="px-3 pb-2 pt-6 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">
+          <p className="px-3 pb-2 pt-6 text-[11px] font-bold uppercase tracking-[0.14em] text-console-faint">
             Platform
           </p>
           <ul className="space-y-1">
             <li>
-              <span className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/65">
+              <span className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-console-muted">
                 Public site
               </span>
             </li>
           </ul>
         </nav>
-        <div className="border-t border-white/10 p-4">
-          <div className="h-4 w-32 animate-pulse rounded bg-white/20" />
-          <div className="mt-2 h-3 w-20 animate-pulse rounded bg-white/10" />
+        <div className="border-t border-panel-line p-4">
+          <div className="h-4 w-32 animate-pulse rounded bg-console-skeleton" />
+          <div className="mt-2 h-3 w-20 animate-pulse rounded bg-console-skeleton" />
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-40 border-b border-panel-line bg-console/90 backdrop-blur-md">
+        <header className="sticky top-0 z-40 border-b border-panel-line bg-console-topbar backdrop-blur-md">
           <div className="flex h-[64px] items-center gap-3 px-5 sm:px-8">
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-extrabold tracking-tight text-white">
+              <h1 className="truncate text-lg font-extrabold tracking-tight text-console-text">
                 Live map
               </h1>
               <p className="hidden text-xs text-console-muted sm:block">
@@ -400,8 +413,8 @@ function AdminLoadingShell() {
           </div>
         </header>
         <main className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8">
-          <div className="ct-grid-bg-dark relative h-[420px] animate-pulse overflow-hidden rounded-2xl border border-panel-line bg-panel" aria-hidden>
-            <div className="absolute bottom-3 left-3 rounded-full bg-console-deep/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90">
+          <div className="ct-admin-grid relative h-[420px] animate-pulse overflow-hidden rounded-2xl border border-panel-line bg-panel" aria-hidden>
+            <div className="absolute bottom-3 left-3 rounded-full bg-console-deep/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-console-text">
               Live map · Islamabad
             </div>
           </div>
@@ -424,7 +437,7 @@ function formatDate(iso: string): string {
 
 function Bar({ value, max }: { value: number; max: number }) {
   return (
-    <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
+    <div className="h-2 flex-1 overflow-hidden rounded-full bg-console-track" aria-hidden>
       <div
         className="h-full rounded-full bg-teal-bright"
         style={{ width: `${max > 0 ? Math.max(4, (value / max) * 100) : 0}%` }}
@@ -441,10 +454,10 @@ function Bar({ value, max }: { value: number; max: number }) {
 */
 function DarkStatusPill({ status }: { status: ComplaintStatus }) {
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-white/85">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-panel-line bg-console-chip px-2.5 py-1 text-[11px] font-bold text-console-text">
       <span
         aria-hidden
-        className="h-2 w-2 rounded-full ring-1 ring-white/30"
+        className="h-2 w-2 rounded-full ring-1 ring-console-ring"
         style={{ backgroundColor: STATUS_PIN_COLORS[status] }}
       />
       {STATUS_META[status].label}
@@ -464,6 +477,11 @@ export default function AdminPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Console theme — dark by default, bright on the topbar toggle.
+  // Persisted in localStorage (a UI preference, not the session),
+  // applied as data-admin-theme on the console root; the token
+  // sets in styles/index.css do the rest.
+  const [theme, toggleTheme] = useAdminTheme();
   const [activeSection, setActiveSection] = useState<SectionId>('map');
   // Re-fetch trigger for the "Try again" button on the unavailable state.
   const [retryTick, setRetryTick] = useState(0);
@@ -623,6 +641,20 @@ export default function AdminPage() {
     }
   }, [notice, error]);
 
+  // Map pins, filtered by the chip row above the map. The counts
+  // ride on the chips so a filter never claims pins that aren't there.
+  // NOTE: this useMemo must stay ABOVE the early returns below
+  // (loading / signed-out / forbidden). A hook after an early
+  // return changes the hook count on that render, and React
+  // unmounts the whole page with error #300 — that is exactly
+  // what the forbidden page used to do (blank white page for any
+  // non-admin who opened /admin).
+  const filteredPins = useMemo(() => {
+    const filter = MAP_FILTERS.find((f) => f.id === mapFilter);
+    if (!filter) return mapComplaints;
+    return mapComplaints.filter((c) => filter.test(c.status));
+  }, [mapComplaints, mapFilter]);
+
   // The session is still restoring — the admin shell paints at
   // once (sidebar, topbar, map skeleton, labelled stat skeletons)
   // instead of a bare line on a white page.
@@ -635,11 +667,11 @@ export default function AdminPage() {
   // door and the way back to their own dashboard.
   if (state === 'forbidden') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-console px-5 py-12 text-center">
+      <div data-admin-theme={theme} className="flex min-h-screen flex-col items-center justify-center bg-console px-5 py-12 text-center text-console-text">
         <div className="w-fit opacity-90">
           <LogoMark size={52} />
         </div>
-        <h2 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-white">
+        <h2 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-console-text">
           Administrators only
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-console-muted">
@@ -794,14 +826,6 @@ export default function AdminPage() {
   const activeLabel =
     NAV_ITEMS.find((item) => item.id === activeSection)?.label ?? 'Live map';
 
-  // Map pins, filtered by the chip row above the map. The counts
-  // ride on the chips so a filter never claims pins that aren't there.
-  const filteredPins = useMemo(() => {
-    const filter = MAP_FILTERS.find((f) => f.id === mapFilter);
-    if (!filter) return mapComplaints;
-    return mapComplaints.filter((c) => filter.test(c.status));
-  }, [mapComplaints, mapFilter]);
-
   // Circular gauges — all computed from the same real overview
   // response the KPI cards use; no new endpoint, no invented
   // numbers. A null value means "no data yet": the gauge shows
@@ -824,15 +848,15 @@ export default function AdminPage() {
   const avgTimeFraction =
     avgHours === null ? null : Math.min(avgHours / 72, 1);
   const avgTimeTone =
-    avgHours !== null && avgHours > 72 ? '#e88a7d' : '#3ec6b8';
+    avgHours !== null && avgHours > 72 ? 'var(--ct-red)' : 'var(--ct-accent)';
 
   const sidebarBody = (
     <>
-      <div className="border-b border-white/10 px-5 pb-5 pt-6">
-        <Brand light tagline={false} />
+      <div className="border-b border-panel-line px-5 pb-5 pt-6">
+        <Brand light={theme === 'dark'} tagline={false} />
       </div>
       <nav aria-label="Admin sections" className="flex-1 overflow-y-auto px-3 py-4">
-        <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">
+        <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-console-faint">
           Console
         </p>
         <ul className="space-y-1">
@@ -850,13 +874,13 @@ export default function AdminPage() {
                   className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
                     active
                       ? 'bg-brand text-white'
-                      : 'text-white/65 hover:bg-white/10 hover:text-white'
+                      : 'text-console-muted hover:bg-console-hover hover:text-console-text'
                   }`}
                 >
                   <span aria-hidden>{item.icon}</span>
                   {item.label}
                   {item.id === 'users' && users.length > 0 && (
-                    <span className="ml-auto rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold text-white/85">
+                    <span className="ml-auto rounded-full bg-console-badge px-2 py-0.5 text-[11px] font-bold text-console-text">
                       {users.length}
                     </span>
                   )}
@@ -865,14 +889,14 @@ export default function AdminPage() {
             );
           })}
         </ul>
-        <p className="px-3 pb-2 pt-6 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">
+        <p className="px-3 pb-2 pt-6 text-[11px] font-bold uppercase tracking-[0.14em] text-console-faint">
           Platform
         </p>
         <ul className="space-y-1">
           <li>
             <Link
               to="/"
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/65 transition-colors hover:bg-white/10 hover:text-white"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-console-muted transition-colors hover:bg-console-hover hover:text-console-text"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" />
@@ -882,14 +906,14 @@ export default function AdminPage() {
           </li>
         </ul>
       </nav>
-      <div className="border-t border-white/10 p-4">
-        <p className="truncate text-sm font-semibold text-white">
+      <div className="border-t border-panel-line p-4">
+        <p className="truncate text-sm font-semibold text-console-text">
           {user.label}
         </p>
-        <p className="text-xs text-white/50">Administrator</p>
+        <p className="text-xs text-console-faint">Administrator</p>
         <button
           onClick={handleSignOut}
-          className="mt-3 w-full rounded-xl border border-white/20 px-3 py-2 text-sm font-semibold text-white/85 transition-colors hover:border-white/40 hover:text-white active:scale-[0.98]"
+          className="mt-3 w-full rounded-xl border border-panel-line px-3 py-2 text-sm font-semibold text-console-text transition-colors hover:border-console-line-strong hover:text-console-text active:scale-[0.98]"
         >
           Sign out
         </button>
@@ -898,7 +922,7 @@ export default function AdminPage() {
   );
 
   return (
-    <div className="min-h-screen bg-console lg:flex">
+    <div data-admin-theme={theme} className="min-h-screen bg-console text-console-text lg:flex">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-console-deep lg:flex">
         {sidebarBody}
@@ -929,7 +953,7 @@ export default function AdminPage() {
 
       <div className="min-w-0 flex-1">
         {/* Topbar */}
-        <header className="sticky top-0 z-40 border-b border-panel-line bg-console/90 backdrop-blur-md">
+        <header className="sticky top-0 z-40 border-b border-panel-line bg-console-topbar backdrop-blur-md">
           <div className="flex h-[64px] items-center gap-3 px-5 sm:px-8">
             <button
               type="button"
@@ -937,14 +961,14 @@ export default function AdminPage() {
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation"
               aria-expanded={sidebarOpen}
-              className="rounded-lg border border-white/15 bg-panel p-2 text-white lg:hidden"
+              className="rounded-lg border border-panel-line bg-panel p-2 text-console-text lg:hidden"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
                 <path strokeLinecap="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
               </svg>
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-extrabold tracking-tight text-white">
+              <h1 className="truncate text-lg font-extrabold tracking-tight text-console-text">
                 {activeLabel}
               </h1>
               <p className="hidden text-xs text-console-muted sm:block">
@@ -956,8 +980,25 @@ export default function AdminPage() {
                 {user.label}
               </span>
               <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                className="rounded-lg border border-panel-line bg-panel p-2 text-console-text transition-all hover:border-console-line-strong active:scale-[0.97]"
+              >
+                {theme === 'dark' ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+                  </svg>
+                )}
+              </button>
+              <button
                 onClick={handleSignOut}
-                className="rounded-lg border border-white/15 bg-panel px-3 py-1.5 text-sm font-medium text-white/85 transition-all hover:border-white/40 active:scale-[0.97]"
+                className="rounded-lg border border-panel-line bg-panel px-3 py-1.5 text-sm font-medium text-console-text transition-all hover:border-console-line-strong active:scale-[0.97]"
               >
                 Sign out
               </button>
@@ -976,7 +1017,7 @@ export default function AdminPage() {
               <motion.p
                 variants={riseVariants}
                 role="status"
-                className="rounded-2xl border border-teal-bright/25 bg-[#0f2e2b] px-4 py-3 text-sm font-medium text-[#c9f2ec]"
+                className="rounded-2xl border border-teal-bright/25 bg-console-notice-bg px-4 py-3 text-sm font-medium text-console-notice-text"
               >
                 {notice}
               </motion.p>
@@ -985,7 +1026,7 @@ export default function AdminPage() {
               <motion.p
                 variants={riseVariants}
                 role="alert"
-                className="mt-4 rounded-2xl border border-red-bright/30 bg-[#3a1a17] px-4 py-3 text-sm font-medium text-[#f6c9c2]"
+                className="mt-4 rounded-2xl border border-red-bright/30 bg-console-error-bg px-4 py-3 text-sm font-medium text-console-error-text"
               >
                 {error}
               </motion.p>
@@ -995,7 +1036,7 @@ export default function AdminPage() {
           {state === 'loading' && (
             <>
               <div
-                className="ct-grid-bg-dark mt-6 h-[420px] animate-pulse overflow-hidden rounded-2xl border border-panel-line bg-panel"
+                className="ct-admin-grid mt-6 h-[420px] animate-pulse overflow-hidden rounded-2xl border border-panel-line bg-panel"
                 aria-hidden
               />
               <div
@@ -1009,7 +1050,7 @@ export default function AdminPage() {
 
           {state === 'unavailable' && (
             <motion.div variants={riseVariants} className="mt-12 text-center">
-              <h2 className="font-display text-2xl font-extrabold tracking-tight text-white">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-console-text">
                 The console can't be read right now
               </h2>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-console-muted">
@@ -1031,7 +1072,7 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={() => void handleSignOut()}
-                  className="rounded-xl border border-white/15 bg-panel px-5 py-3 text-sm font-semibold text-white/85 transition-all hover:border-white/40 active:scale-[0.97]"
+                  className="rounded-xl border border-panel-line bg-panel px-5 py-3 text-sm font-semibold text-console-text transition-all hover:border-console-line-strong active:scale-[0.97]"
                 >
                   Sign in again
                 </button>
@@ -1057,7 +1098,7 @@ export default function AdminPage() {
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-teal-bright" aria-hidden />
                       Live operations · Islamabad
                     </p>
-                    <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                    <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-console-text sm:text-4xl">
                       The city, live.
                     </h2>
                   </div>
@@ -1082,13 +1123,13 @@ export default function AdminPage() {
                         onClick={() => setMapFilter(filter.id)}
                         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
                           active
-                            ? 'border-teal-bright/60 bg-teal-bright/15 text-white'
-                            : 'border-white/10 bg-panel text-console-muted hover:border-white/25 hover:text-white'
+                            ? 'border-teal-bright/60 bg-teal-bright/15 text-console-text'
+                            : 'border-panel-line bg-panel text-console-muted hover:border-console-line-strong hover:text-console-text'
                         }`}
                       >
                         <span
                           aria-hidden
-                          className="h-2 w-2 rounded-full ring-1 ring-white/30"
+                          className="h-2 w-2 rounded-full ring-1 ring-console-ring"
                           style={{ backgroundColor: filter.dot }}
                         />
                         {filter.label}
@@ -1103,9 +1144,9 @@ export default function AdminPage() {
                 {mapState === 'unavailable' && (
                   <div
                     role="alert"
-                    className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-bright/25 bg-[#33270f] px-4 py-3"
+                    className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-bright/25 bg-console-warn-bg px-4 py-3"
                   >
-                    <p className="flex-1 text-sm leading-relaxed text-[#f3d9a4]">
+                    <p className="flex-1 text-sm leading-relaxed text-console-warn-text">
                       The map feed didn't answer — the map itself is live,
                       so try again in a moment.
                     </p>
@@ -1125,10 +1166,10 @@ export default function AdminPage() {
                 <div className="relative mt-4 h-[420px] overflow-hidden rounded-2xl border border-panel-line sm:h-[480px] lg:h-[520px]">
                   {mapState === 'loading' ? (
                     <div
-                      className="ct-grid-bg-dark relative h-full w-full animate-pulse overflow-hidden bg-panel"
+                      className="ct-admin-grid relative h-full w-full animate-pulse overflow-hidden bg-panel"
                       aria-hidden
                     >
-                      <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-console-deep/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90">
+                      <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-console-deep/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-console-text">
                         Live map · Islamabad
                       </div>
                     </div>
@@ -1137,9 +1178,9 @@ export default function AdminPage() {
                       fallback={
                         <div
                           aria-hidden
-                          className="ct-grid-bg-dark relative h-full w-full overflow-hidden bg-panel"
+                          className="ct-admin-grid relative h-full w-full overflow-hidden bg-panel"
                         >
-                          <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-console-deep/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-white/90">
+                          <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-console-deep/85 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-console-text">
                             Live map · Islamabad
                           </div>
                         </div>
@@ -1153,13 +1194,13 @@ export default function AdminPage() {
                     </Suspense>
                   )}
                   {selectedPin && (
-                    <div className="absolute bottom-3 left-3 right-3 rounded-2xl border border-white/10 bg-console-deep/95 p-4 shadow-[0_18px_38px_-18px_rgb(0_0_0/0.7)] backdrop-blur sm:right-auto sm:w-[340px]">
+                    <div className="absolute bottom-3 left-3 right-3 rounded-2xl border border-panel-line bg-console-card p-4 shadow-[0_18px_38px_-18px_rgb(0_0_0/0.7)] backdrop-blur sm:right-auto sm:w-[340px]">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-teal-bright">
                             {CATEGORY_LABELS[selectedPin.category] ?? selectedPin.category}
                           </p>
-                          <p className="mt-1 text-sm font-semibold text-white">
+                          <p className="mt-1 text-sm font-semibold text-console-text">
                             {selectedPin.area_label ?? 'Islamabad'}
                           </p>
                           <p className="mt-0.5 font-mono text-xs text-console-muted">
@@ -1175,7 +1216,7 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedPin(null)}
-                        className="mt-3 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/85 transition-colors hover:border-white/40"
+                        className="mt-3 rounded-lg border border-panel-line px-3 py-1.5 text-xs font-semibold text-console-text transition-colors hover:border-console-line-strong"
                       >
                         Clear selection
                       </button>
@@ -1214,7 +1255,7 @@ export default function AdminPage() {
                         {STAT_ICONS[stat.label]}
                       </span>
                     </div>
-                    <p className="mt-4 font-mono text-4xl font-extrabold tracking-tight text-white">
+                    <p className="mt-4 font-mono text-4xl font-extrabold tracking-tight text-console-text">
                       {stat.value}
                     </p>
                     <p className="mt-1 text-sm font-medium text-console-muted">
@@ -1242,7 +1283,7 @@ export default function AdminPage() {
                   }
                   label="Resolution rate"
                   caption="Resolved + verified, of all reports filed"
-                  tone="#3ec6b8"
+                  tone="var(--ct-accent)"
                 />
                 <Gauge
                   fraction={verificationRate}
@@ -1253,7 +1294,7 @@ export default function AdminPage() {
                   }
                   label="Citizen verification"
                   caption="Verified, of all reports that reached resolved"
-                  tone="#3ec6b8"
+                  tone="var(--ct-accent)"
                 />
                 <Gauge
                   fraction={avgTimeFraction}
@@ -1276,14 +1317,14 @@ export default function AdminPage() {
                   aria-label="Reports by department"
                   className="rounded-2xl border border-panel-line bg-panel p-5 sm:p-6"
                 >
-                  <h2 className="text-base font-extrabold tracking-tight text-white">
+                  <h2 className="text-base font-extrabold tracking-tight text-console-text">
                     Reports by department
                   </h2>
                   <ul className="mt-4 space-y-3">
                     {overview.byDepartment.map((dept) => (
                       <li key={dept.department}>
                         <div className="flex items-baseline justify-between gap-3 text-sm">
-                          <span className="font-semibold text-white">
+                          <span className="font-semibold text-console-text">
                             {dept.department}
                           </span>
                           <span className="text-console-muted">
@@ -1309,7 +1350,7 @@ export default function AdminPage() {
                   aria-label="Analytics"
                   className="rounded-2xl border border-panel-line bg-panel p-5 sm:p-6"
                 >
-                  <h2 className="text-base font-extrabold tracking-tight text-white">
+                  <h2 className="text-base font-extrabold tracking-tight text-console-text">
                     Analytics
                   </h2>
                   <dl className="mt-4 space-y-3 text-sm">
@@ -1317,7 +1358,7 @@ export default function AdminPage() {
                       <dt className="font-medium text-console-muted">
                         Average time to resolved
                       </dt>
-                      <dd className="font-bold text-white">
+                      <dd className="font-bold text-console-text">
                         {overview.averageResolutionHours === null
                           ? '—'
                           : `${overview.averageResolutionHours} hours`}
@@ -1325,19 +1366,19 @@ export default function AdminPage() {
                     </div>
                     <div className="flex items-baseline justify-between gap-3">
                       <dt className="font-medium text-console-muted">Closed reports</dt>
-                      <dd className="font-bold text-white">
+                      <dd className="font-bold text-console-text">
                         {overview.totals.closed}
                       </dd>
                     </div>
                   </dl>
-                  <h3 className="mt-5 text-sm font-extrabold tracking-tight text-white">
+                  <h3 className="mt-5 text-sm font-extrabold tracking-tight text-console-text">
                     By category
                   </h3>
                   <ul className="mt-3 space-y-3">
                     {overview.byCategory.map((cat) => (
                       <li key={cat.category}>
                         <div className="flex items-baseline justify-between gap-3 text-sm">
-                          <span className="font-semibold text-white">
+                          <span className="font-semibold text-console-text">
                             {CATEGORY_LABELS[cat.category] ?? cat.category}
                           </span>
                           <span className="text-console-muted">{cat.total}</span>
@@ -1348,7 +1389,7 @@ export default function AdminPage() {
                       </li>
                     ))}
                   </ul>
-                  <h3 className="mt-5 text-sm font-extrabold tracking-tight text-white">
+                  <h3 className="mt-5 text-sm font-extrabold tracking-tight text-console-text">
                     Hotspot areas
                   </h3>
                   {overview.hotspots.length > 0 ? (
@@ -1356,7 +1397,7 @@ export default function AdminPage() {
                       {overview.hotspots.map((spot) => (
                         <li key={spot.area} className="flex justify-between gap-3">
                           <span>{spot.area}</span>
-                          <span className="font-semibold text-white">
+                          <span className="font-semibold text-console-text">
                             {spot.total} reports
                           </span>
                         </li>
@@ -1377,7 +1418,7 @@ export default function AdminPage() {
                 className="mt-6 scroll-mt-24 overflow-hidden rounded-2xl border border-panel-line bg-panel"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5 sm:px-6">
-                  <h2 className="text-base font-extrabold tracking-tight text-white">
+                  <h2 className="text-base font-extrabold tracking-tight text-console-text">
                     Reports across departments
                   </h2>
                   <p className="text-xs font-medium text-console-muted">
@@ -1387,7 +1428,7 @@ export default function AdminPage() {
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full min-w-[760px] border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-y border-white/10 bg-white/[0.04] text-[11px] font-bold uppercase tracking-wide text-console-muted">
+                      <tr className="border-y border-panel-line bg-console-chip text-[11px] font-bold uppercase tracking-wide text-console-muted">
                         <th scope="col" className="px-5 py-3 sm:px-6">Report</th>
                         <th scope="col" className="px-3 py-3">Category</th>
                         <th scope="col" className="px-3 py-3">Department</th>
@@ -1396,10 +1437,10 @@ export default function AdminPage() {
                         <th scope="col" className="px-5 py-3 text-right sm:px-6">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
+                    <tbody className="divide-y divide-panel-line">
                       {overview.recent.map((row) => (
-                        <tr key={row.id} className="transition-colors hover:bg-white/[0.03]">
-                          <td className="max-w-[260px] px-5 py-3.5 font-semibold text-white sm:px-6">
+                        <tr key={row.id} className="transition-colors hover:bg-console-soft">
+                          <td className="max-w-[260px] px-5 py-3.5 font-semibold text-console-text sm:px-6">
                             <span className="block truncate">{row.title}</span>
                           </td>
                           <td className="whitespace-nowrap px-3 py-3.5 text-console-muted">
@@ -1438,7 +1479,7 @@ export default function AdminPage() {
                 className="mt-6 scroll-mt-24 rounded-2xl border border-panel-line bg-panel p-5 sm:p-6"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-base font-extrabold tracking-tight text-white">
+                  <h2 className="text-base font-extrabold tracking-tight text-console-text">
                     User management
                   </h2>
                   <p className="text-xs font-medium text-console-muted">
@@ -1446,13 +1487,13 @@ export default function AdminPage() {
                   </p>
                 </div>
                 {usersPending ? (
-                  <p className="mt-4 rounded-xl border border-amber-bright/25 bg-[#33270f] px-4 py-3 text-sm leading-relaxed text-[#f3d9a4]">
+                  <p className="mt-4 rounded-xl border border-amber-bright/25 bg-console-warn-bg px-4 py-3 text-sm leading-relaxed text-console-warn-text">
                     {usersPending}
                   </p>
                 ) : (
                   <>
                     <form
-                      className="mt-4 grid gap-4 rounded-2xl bg-white/[0.03] p-4 sm:grid-cols-2"
+                      className="mt-4 grid gap-4 rounded-2xl bg-console-soft p-4 sm:grid-cols-2"
                       onSubmit={(e) => {
                         e.preventDefault();
                         void handleCreate();
@@ -1467,7 +1508,7 @@ export default function AdminPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="officer@example.com"
-                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-console px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
+                          className="mt-1.5 w-full rounded-xl border border-panel-line bg-console-input px-3.5 py-2.5 text-sm text-console-text placeholder:text-console-faint focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
                         />
                         {emailError && (
                           <span role="alert" className="mt-1 block text-xs font-medium text-red-bright">
@@ -1483,7 +1524,7 @@ export default function AdminPage() {
                           type="password"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-console px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
+                          className="mt-1.5 w-full rounded-xl border border-panel-line bg-console-input px-3.5 py-2.5 text-sm text-console-text placeholder:text-console-faint focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
                         />
                         <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
                           {PASSWORD_RULES.map((rule) => (
@@ -1507,7 +1548,7 @@ export default function AdminPage() {
                         <select
                           value={role}
                           onChange={(e) => setRole(e.target.value as Role)}
-                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-console px-3.5 py-2.5 text-sm font-medium text-white focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
+                          className="mt-1.5 w-full rounded-xl border border-panel-line bg-console-input px-3.5 py-2.5 text-sm font-medium text-console-text focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
                         >
                           <option value="officer">Officer</option>
                           <option value="admin">Admin</option>
@@ -1522,7 +1563,7 @@ export default function AdminPage() {
                           value={department}
                           disabled={role !== 'officer'}
                           onChange={(e) => setDepartment(e.target.value)}
-                          className="mt-1.5 w-full rounded-xl border border-white/10 bg-console px-3.5 py-2.5 text-sm font-medium text-white focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25 disabled:opacity-50"
+                          className="mt-1.5 w-full rounded-xl border border-panel-line bg-console-input px-3.5 py-2.5 text-sm font-medium text-console-text focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25 disabled:opacity-50"
                         >
                           {DEPARTMENTS.map((d) => (
                             <option key={d} value={d}>
@@ -1545,14 +1586,14 @@ export default function AdminPage() {
                     <div className="mt-5 overflow-x-auto">
                       <table className="w-full min-w-[720px] border-collapse text-left text-sm">
                         <thead>
-                          <tr className="border-y border-white/10 bg-white/[0.04] text-[11px] font-bold uppercase tracking-wide text-console-muted">
+                          <tr className="border-y border-panel-line bg-console-chip text-[11px] font-bold uppercase tracking-wide text-console-muted">
                             <th scope="col" className="px-3 py-3">User</th>
                             <th scope="col" className="px-3 py-3">Role</th>
                             <th scope="col" className="px-3 py-3">Department</th>
                             <th scope="col" className="px-3 py-3 text-right">Action</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/[0.06]">
+                        <tbody className="divide-y divide-panel-line">
                           {users.map((target) => {
                             const draft = drafts[target.id] ?? {
                               role: target.role,
@@ -1565,9 +1606,9 @@ export default function AdminPage() {
                             const isSelf = target.id === user.id;
                             return (
                               <Fragment key={target.id}>
-                              <tr className="transition-colors hover:bg-white/[0.03]">
+                              <tr className="transition-colors hover:bg-console-soft">
                                 <td className="min-w-[220px] px-3 py-3.5">
-                                  <p className="truncate font-semibold text-white">
+                                  <p className="truncate font-semibold text-console-text">
                                     {target.email ?? target.full_name ?? target.id}
                                   </p>
                                   <p className="text-xs text-console-muted">
@@ -1591,7 +1632,7 @@ export default function AdminPage() {
                                         },
                                       }))
                                     }
-                                    className="rounded-lg border border-white/10 bg-console px-2.5 py-2 text-sm font-medium text-white focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
+                                    className="rounded-lg border border-panel-line bg-console-input px-2.5 py-2 text-sm font-medium text-console-text focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25"
                                   >
                                     <option value="citizen">Citizen</option>
                                     <option value="officer">Officer</option>
@@ -1612,7 +1653,7 @@ export default function AdminPage() {
                                         },
                                       }))
                                     }
-                                    className="w-full max-w-[220px] rounded-lg border border-white/10 bg-console px-2.5 py-2 text-sm font-medium text-white focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25 disabled:opacity-50"
+                                    className="w-full max-w-[220px] rounded-lg border border-panel-line bg-console-input px-2.5 py-2 text-sm font-medium text-console-text focus:border-teal-bright focus:outline-none focus:ring-2 focus:ring-teal-bright/25 disabled:opacity-50"
                                   >
                                     {DEPARTMENTS.map((d) => (
                                       <option key={d} value={d}>
@@ -1654,7 +1695,7 @@ export default function AdminPage() {
                               {confirmDeleteId === target.id && (
                                 <tr>
                                   <td colSpan={4} className="px-3 py-3">
-                                    <div className="rounded-xl border border-red-bright/30 bg-red-bright/10 px-4 py-4">
+                                    <div className="rounded-xl border border-red-bright/30 bg-console-danger-bg px-4 py-4">
                                       <p className="text-sm font-bold text-red-bright">
                                         Delete {target.email ?? 'this user'}?
                                       </p>
@@ -1680,7 +1721,7 @@ export default function AdminPage() {
                                           type="button"
                                           disabled={deletingId === target.id}
                                           onClick={() => setConfirmDeleteId(null)}
-                                          className="rounded-lg border border-white/15 bg-panel px-3.5 py-2 text-sm font-semibold text-white/85 transition-all hover:border-white/40 disabled:opacity-50"
+                                          className="rounded-lg border border-panel-line bg-panel px-3.5 py-2 text-sm font-semibold text-console-text transition-all hover:border-console-line-strong disabled:opacity-50"
                                         >
                                           Cancel
                                         </button>

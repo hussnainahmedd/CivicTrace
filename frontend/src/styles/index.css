@@ -26,19 +26,145 @@
   --color-status-amber: #8f5510;
   --color-status-red: #a03a37;
 
-  /* Dark operations console — /admin only (2026-12-10 redesign).
-     The rest of the site stays light paper; the console is a dark
-     room: deep page, darker sidebar, panels one step up, mono
-     numbers in bright teal. Bright variants exist because the
-     light status colours fail WCAG AA on a dark field. */
-  --color-console: #0d1b25;
-  --color-console-deep: #0a151e;
-  --color-panel: #172c3e;
-  --color-panel-line: rgb(255 255 255 / 0.09);
-  --color-console-muted: #9db2c2;
-  --color-teal-bright: #3ec6b8;
-  --color-amber-bright: #eab04c;
-  --color-red-bright: #e88a7d;
+  /* Admin console colours are runtime variables (see the
+     "Admin console themes" block below): the dark/bright toggle
+     on /admin switches them without a reload. The defaults are
+     the dark ops console (2026-12-10 redesign); the bright set
+     lives under [data-admin-theme="light"]. */
+}
+
+/*
+  Admin console themes — /admin only (2026-12-10 toggle).
+  Every console colour is a --ct-* variable with a dark default
+  (the ops console the owner approved: deep page, darker sidebar,
+  panels one step up, mono numbers in bright teal) and a bright
+  set under [data-admin-theme="light"] (paper background, navy
+  ink text, brand teal — the previous light admin). The Tailwind
+  colour names are bound to the variables with @theme inline, so
+  utilities like bg-console or text-console-muted follow the
+  toggle at runtime, including opacity modifiers (color-mix).
+  No other page sets data-admin-theme, so the rest of the site
+  always sees the dark defaults — but no other page uses these
+  colours either.
+*/
+:root {
+  --ct-page: #0d1b25;
+  --ct-deep: #0a151e;
+  --ct-panel: #172c3e;
+  --ct-line: rgb(255 255 255 / 0.09);
+  --ct-line-strong: rgb(255 255 255 / 0.4);
+  --ct-text: #ffffff;
+  --ct-muted: #9db2c2;
+  --ct-faint: rgb(255 255 255 / 0.45);
+  --ct-accent: #3ec6b8;
+  --ct-amber: #eab04c;
+  --ct-red: #e88a7d;
+  --ct-hover: rgb(255 255 255 / 0.1);
+  --ct-chip: rgb(255 255 255 / 0.06);
+  --ct-soft: rgb(255 255 255 / 0.03);
+  --ct-badge: rgb(255 255 255 / 0.15);
+  --ct-input: #0d1b25;
+  --ct-skeleton: rgb(255 255 255 / 0.1);
+  --ct-track: rgb(255 255 255 / 0.1);
+  --ct-ring: rgb(255 255 255 / 0.3);
+  --ct-grid-line: rgb(255 255 255 / 0.05);
+  --ct-topbar: rgb(13 27 37 / 0.9);
+  --ct-backdrop: rgb(10 21 30 / 0.7);
+  --ct-card: rgb(10 21 30 / 0.95);
+  --ct-notice-bg: #0f2e2b;
+  --ct-notice-text: #c9f2ec;
+  --ct-error-bg: #3a1a17;
+  --ct-error-text: #f6c9c2;
+  --ct-warn-bg: #33270f;
+  --ct-warn-text: #f3d9a4;
+  --ct-danger-bg: rgb(232 138 125 / 0.1);
+}
+
+[data-admin-theme="light"] {
+  --ct-page: #f6f8f6;
+  --ct-deep: #ffffff;
+  --ct-panel: #ffffff;
+  --ct-line: #e2e9e8;
+  --ct-line-strong: rgb(23 43 58 / 0.35);
+  --ct-text: #172b3a;
+  --ct-muted: #5b7183;
+  --ct-faint: rgb(23 43 58 / 0.5);
+  --ct-accent: #087e78;
+  --ct-amber: #8f5510;
+  --ct-red: #a03a37;
+  --ct-hover: rgb(23 43 58 / 0.06);
+  --ct-chip: rgb(23 43 58 / 0.04);
+  --ct-soft: rgb(23 43 58 / 0.03);
+  --ct-badge: rgb(8 126 120 / 0.1);
+  --ct-input: #f6f8f6;
+  --ct-skeleton: rgb(23 43 58 / 0.1);
+  --ct-track: rgb(23 43 58 / 0.12);
+  --ct-ring: rgb(23 43 58 / 0.25);
+  --ct-grid-line: rgb(8 126 120 / 0.055);
+  --ct-topbar: rgb(246 248 246 / 0.92);
+  --ct-backdrop: rgb(23 43 58 / 0.45);
+  --ct-card: rgb(255 255 255 / 0.97);
+  --ct-notice-bg: #e6f4f1;
+  --ct-notice-text: #06665f;
+  --ct-error-bg: #fdecea;
+  --ct-error-text: #a03a37;
+  --ct-warn-bg: #fdf3e0;
+  --ct-warn-text: #8f5510;
+  --ct-danger-bg: rgb(160 58 55 / 0.08);
+}
+
+@theme inline {
+  --color-console: var(--ct-page);
+  --color-console-deep: var(--ct-deep);
+  --color-panel: var(--ct-panel);
+  --color-panel-line: var(--ct-line);
+  --color-console-line-strong: var(--ct-line-strong);
+  --color-console-text: var(--ct-text);
+  --color-console-muted: var(--ct-muted);
+  --color-console-faint: var(--ct-faint);
+  --color-teal-bright: var(--ct-accent);
+  --color-amber-bright: var(--ct-amber);
+  --color-red-bright: var(--ct-red);
+  --color-console-hover: var(--ct-hover);
+  --color-console-chip: var(--ct-chip);
+  --color-console-soft: var(--ct-soft);
+  --color-console-badge: var(--ct-badge);
+  --color-console-input: var(--ct-input);
+  --color-console-skeleton: var(--ct-skeleton);
+  --color-console-track: var(--ct-track);
+  --color-console-ring: var(--ct-ring);
+  --color-console-topbar: var(--ct-topbar);
+  --color-console-backdrop: var(--ct-backdrop);
+  --color-console-card: var(--ct-card);
+  --color-console-notice-bg: var(--ct-notice-bg);
+  --color-console-notice-text: var(--ct-notice-text);
+  --color-console-error-bg: var(--ct-error-bg);
+  --color-console-error-text: var(--ct-error-text);
+  --color-console-warn-bg: var(--ct-warn-bg);
+  --color-console-warn-text: var(--ct-warn-text);
+  --color-console-danger-bg: var(--ct-danger-bg);
+}
+
+/* Native form controls (select popups, scrollbars) follow the
+   console theme instead of the OS default, and focus rings use
+   the theme accent — brand teal is too dark to see on ink. */
+[data-admin-theme="dark"] {
+  color-scheme: dark;
+}
+[data-admin-theme="light"] {
+  color-scheme: light;
+}
+[data-admin-theme] :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: var(--ct-accent);
+}
+
+/* Map skeleton grid that follows the console theme (replaces
+   the dark-only .ct-grid-bg-dark on /admin). */
+.ct-admin-grid {
+  background-image:
+    linear-gradient(var(--ct-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ct-grid-line) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 html,
