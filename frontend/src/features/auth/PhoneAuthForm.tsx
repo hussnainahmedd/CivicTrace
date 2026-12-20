@@ -45,6 +45,7 @@ export default function PhoneAuthForm() {
   const [code, setCode] = useState('');
   const [demoCode, setDemoCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [codeShake, setCodeShake] = useState(false);
   const resend = useCountdown(30);
@@ -67,8 +68,13 @@ export default function PhoneAuthForm() {
         setDemoCode(generateDemoCode());
       }
       setCode('');
-      setStep('code');
+      // The send really succeeded — checked "Sent" state, then code step.
+      setSent(true);
       resend.start();
+      setTimeout(() => {
+        setStep('code');
+        setSent(false);
+      }, 950);
     } catch (err) {
       setError(
         err instanceof Error
@@ -147,8 +153,13 @@ export default function PhoneAuthForm() {
           </p>
         </div>
         <FormError message={error} />
-        <PrimaryButton type="button" loading={busy} onClick={handleSendCode}>
-          Text me a code
+        <PrimaryButton
+          type="button"
+          loading={busy}
+          sent={sent}
+          onClick={handleSendCode}
+        >
+          {busy ? 'Sending…' : sent ? 'Sent' : 'Text me a code'}
         </PrimaryButton>
       </div>
     );
@@ -162,7 +173,7 @@ export default function PhoneAuthForm() {
         <button
           type="button"
           onClick={() => setStep('phone')}
-          className="font-semibold text-brand hover:text-brand-dark"
+          className="ct-pen font-semibold text-brand hover:text-brand-dark"
         >
           Change number
         </button>
@@ -194,9 +205,21 @@ export default function PhoneAuthForm() {
           <button
             type="button"
             onClick={handleSendCode}
-            className="font-semibold text-brand hover:text-brand-dark"
+            disabled={busy || sent}
+            className="ct-pen font-semibold text-brand hover:text-brand-dark disabled:opacity-70"
           >
-            Resend code
+            {busy ? (
+              'Sending…'
+            ) : sent ? (
+              <>
+                <span aria-hidden className="ct-sent-check">
+                  ✓
+                </span>{' '}
+                Sent
+              </>
+            ) : (
+              'Resend code'
+            )}
           </button>
         )}
       </p>

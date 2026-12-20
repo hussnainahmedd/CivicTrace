@@ -857,7 +857,7 @@ export default function AdminPage() {
       </div>
       <nav aria-label="Admin sections" className="flex-1 overflow-y-auto px-3 py-4">
         <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-console-faint">
-          Console
+          <span className="ct-brackets">Console</span>
         </p>
         <ul className="space-y-1">
           {NAV_ITEMS.map((item) => {
@@ -873,7 +873,7 @@ export default function AdminPage() {
                   }}
                   className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
                     active
-                      ? 'bg-brand text-white'
+                      ? 'ct-hop bg-brand text-white'
                       : 'text-console-muted hover:bg-console-hover hover:text-console-text'
                   }`}
                 >
@@ -890,7 +890,7 @@ export default function AdminPage() {
           })}
         </ul>
         <p className="px-3 pb-2 pt-6 text-[11px] font-bold uppercase tracking-[0.14em] text-console-faint">
-          Platform
+          <span className="ct-brackets">Platform</span>
         </p>
         <ul className="space-y-1">
           <li>
@@ -961,7 +961,7 @@ export default function AdminPage() {
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation"
               aria-expanded={sidebarOpen}
-              className="rounded-lg border border-panel-line bg-panel p-2 text-console-text lg:hidden"
+              className="ct-square-fill rounded-lg border border-panel-line bg-panel p-2 text-console-text lg:hidden"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
                 <path strokeLinecap="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
@@ -984,7 +984,7 @@ export default function AdminPage() {
                 onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
                 title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                className="rounded-lg border border-panel-line bg-panel p-2 text-console-text transition-all hover:border-console-line-strong active:scale-[0.97]"
+                className="ct-square-fill rounded-lg border border-panel-line bg-panel p-2 text-console-text hover:border-console-line-strong active:scale-[0.97]"
               >
                 {theme === 'dark' ? (
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden>
@@ -1096,7 +1096,7 @@ export default function AdminPage() {
                   <div>
                     <p className="eyebrow flex items-center gap-2.5 text-teal-bright">
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-teal-bright" aria-hidden />
-                      Live operations · Islamabad
+                      <span className="ct-brackets">Live operations · Islamabad</span>
                     </p>
                     <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-console-text sm:text-4xl">
                       The city, live.
@@ -1123,7 +1123,7 @@ export default function AdminPage() {
                         onClick={() => setMapFilter(filter.id)}
                         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
                           active
-                            ? 'border-teal-bright/60 bg-teal-bright/15 text-console-text'
+                            ? 'ct-hop border-teal-bright/60 bg-teal-bright/15 text-console-text'
                             : 'border-panel-line bg-panel text-console-muted hover:border-console-line-strong hover:text-console-text'
                         }`}
                       >
@@ -1248,10 +1248,10 @@ export default function AdminPage() {
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="rounded-2xl border border-panel-line bg-panel p-5"
+                    className="group ct-trace ct-lift-tilt rounded-2xl border border-panel-line bg-panel p-5"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-bright/10 text-teal-bright">
+                      <span className="ct-square-fill flex h-10 w-10 items-center justify-center rounded-xl bg-teal-bright/10 text-teal-bright">
                         {STAT_ICONS[stat.label]}
                       </span>
                     </div>
@@ -1272,7 +1272,7 @@ export default function AdminPage() {
               <motion.section
                 variants={riseVariants}
                 aria-label="Performance gauges"
-                className="mt-4 grid gap-4 rounded-2xl border border-panel-line bg-panel sm:grid-cols-3"
+                className="ct-trace mt-4 grid gap-4 rounded-2xl border border-panel-line bg-panel sm:grid-cols-3"
               >
                 <Gauge
                   fraction={resolutionRate}
@@ -1315,7 +1315,7 @@ export default function AdminPage() {
                 <motion.section
                   variants={riseVariants}
                   aria-label="Reports by department"
-                  className="rounded-2xl border border-panel-line bg-panel p-5 sm:p-6"
+                  className="ct-trace rounded-2xl border border-panel-line bg-panel p-5 sm:p-6"
                 >
                   <h2 className="text-base font-extrabold tracking-tight text-console-text">
                     Reports by department
@@ -1348,7 +1348,7 @@ export default function AdminPage() {
                 <motion.section
                   variants={riseVariants}
                   aria-label="Analytics"
-                  className="rounded-2xl border border-panel-line bg-panel p-5 sm:p-6"
+                  className="ct-trace rounded-2xl border border-panel-line bg-panel p-5 sm:p-6"
                 >
                   <h2 className="text-base font-extrabold tracking-tight text-console-text">
                     Analytics
@@ -1415,7 +1415,7 @@ export default function AdminPage() {
                 variants={riseVariants}
                 id="reports"
                 aria-label="Recent reports"
-                className="mt-6 scroll-mt-24 overflow-hidden rounded-2xl border border-panel-line bg-panel"
+                className="ct-trace mt-6 scroll-mt-24 overflow-hidden rounded-2xl border border-panel-line bg-panel"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5 sm:px-6">
                   <h2 className="text-base font-extrabold tracking-tight text-console-text">

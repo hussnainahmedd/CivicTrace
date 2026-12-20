@@ -26,6 +26,7 @@ CivicTrace is a civic complaint platform for Islamabad. Citizens report problems
 - **Console numbers** — platform totals, reports by department and category, average time to resolution, hotspot areas, and the latest reports.
 - **User management (full CRUD)** — create officer and admin accounts, change roles and departments, and delete accounts. Deleting an account also removes its reports and photos. Self-deletion and deleting the last admin are refused.
 - **Live public map** — every report as a status-coloured pin on the Islamabad map, filterable by category and status. The public feed exposes only location, category, status, and date — never who reported it.
+- **Micro-interactions** — ten small hover/selection effects shared across the site as reusable CSS utilities (`frontend/src/styles/index.css`, markup helpers in `frontend/src/components/common/micro.tsx`): arrow relay on primary CTAs, letter roll on the wordmark and nav, square fill on icon tiles and the admin theme toggle, tracing outline + lift-and-tilt on cards, closing brackets on nav links and eyebrow labels, the OTP send button morphing to a checked **Sent** state after a real send, a selection hop on filter chips and tabs, the FAQ plus rotating into a cross, and a pen-stroke underline on text links and heading accents. Focus-visible mirrors hover, `prefers-reduced-motion` stills them, and the admin effects follow the console accent so they stay visible in both admin themes.
 
 ## How a complaint flows
 

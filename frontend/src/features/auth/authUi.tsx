@@ -46,10 +46,13 @@ interface PrimaryButtonProps
     'onDrag' | 'onDragStart' | 'onDragEnd' | 'onAnimationStart'
   > {
   loading?: boolean;
+  /** The send really succeeded — morph to a checked "Sent" state. */
+  sent?: boolean;
 }
 
 export function PrimaryButton({
   loading = false,
+  sent = false,
   children,
   disabled,
   ...rest
@@ -57,8 +60,13 @@ export function PrimaryButton({
   return (
     <motion.button
       whileTap={{ scale: 0.98 }}
-      disabled={disabled || loading}
-      className="flex w-full items-center justify-center gap-2 rounded-full bg-brand px-4 py-3 text-sm font-semibold text-white shadow-[0_12px_24px_-10px_rgb(8_126_120/0.65)] transition-all hover:bg-brand-dark active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+      disabled={disabled || loading || sent}
+      aria-live="polite"
+      className={`flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-white shadow-[0_12px_24px_-10px_rgb(8_126_120/0.65)] transition-all active:scale-[0.98] disabled:cursor-not-allowed ${
+        sent
+          ? 'bg-brand-dark'
+          : 'bg-brand hover:bg-brand-dark disabled:opacity-60'
+      }`}
       {...rest}
     >
       {loading && (
@@ -66,6 +74,11 @@ export function PrimaryButton({
           aria-hidden
           className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
         />
+      )}
+      {sent && (
+        <span aria-hidden className="ct-sent-check font-bold">
+          ✓
+        </span>
       )}
       {children}
     </motion.button>

@@ -299,7 +299,7 @@ export default function LoginPage() {
           {/* ---- Auth card ---- */}
           <motion.div
             variants={riseVariants}
-            className="mt-6 rounded-[20px] border border-line bg-white p-5 shadow-[0_24px_50px_-24px_rgb(23_43_58/0.28)] sm:p-6"
+            className="ct-trace mt-6 rounded-[20px] border border-line bg-white p-5 shadow-[0_24px_50px_-24px_rgb(23_43_58/0.28)] sm:p-6"
           >
             <GoogleButton />
 
@@ -345,7 +345,7 @@ export default function LoginPage() {
                       }}
                     />
                   )}
-                  <span className="relative z-10">{tab.label}</span>
+                  <span className={`relative z-10 inline-block ${method === tab.key ? 'ct-hop' : ''}`}>{tab.label}</span>
                 </button>
               ))}
             </div>

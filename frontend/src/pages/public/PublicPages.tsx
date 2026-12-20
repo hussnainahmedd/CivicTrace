@@ -47,7 +47,7 @@ function PublicPageShell({
         <section className="mx-auto w-full max-w-6xl px-5 pb-2 pt-32 sm:px-8 sm:pt-36">
           <p className="eyebrow flex items-center gap-2.5 text-brand">
             <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
-            {eyebrow}
+            <span className="ct-brackets">{eyebrow}</span>
           </p>
           <h1 className="mt-3 max-w-3xl text-balance text-5xl font-extrabold leading-[1.02] tracking-tight text-ink sm:text-6xl">
             {title}

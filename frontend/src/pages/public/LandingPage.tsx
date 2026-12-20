@@ -23,6 +23,7 @@ import {
 } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
 import Brand from '../../components/common/Brand';
+import { ArrowRelay, LetterRoll } from '../../components/common/micro';
 /*
   Both maps are lazy: MapLibre is the heaviest dependency in the
   app, and the landing hero must paint before the map library
@@ -106,7 +107,7 @@ function LineReveal({ children, delay = 0 }: { children: ReactNode; delay?: numb
 
 export function Serif({ children }: { children: ReactNode }) {
   return (
-    <span className="font-display font-bold text-brand">
+    <span className="ct-pen font-display font-bold text-brand">
       {children}
     </span>
   );
@@ -125,7 +126,7 @@ export function EditorialHead({
     <Reveal>
       <p className="eyebrow flex items-center gap-2.5 text-brand">
         <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
-        {eyebrow}
+        <span className="ct-brackets">{eyebrow}</span>
       </p>
       <h2
         className={`mt-3 font-display text-balance text-4xl font-extrabold leading-[1.04] tracking-tight sm:text-5xl ${
@@ -193,13 +194,15 @@ export function SiteHeader() {
               <NavLink
                 key={link.to}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 transition-colors hover:bg-brand-tint hover:text-ink ${
-                    isActive ? 'bg-brand-tint font-semibold text-ink' : ''
+                  `ct-brackets ct-brackets-inset rounded-lg px-3.5 py-2 transition-colors hover:bg-brand-tint hover:text-ink ${
+                    isActive
+                      ? 'ct-brackets-active bg-brand-tint font-semibold text-ink'
+                      : ''
                   }`
                 }
                 to={link.to}
               >
-                {link.label}
+                <LetterRoll text={link.label} />
               </NavLink>
             ))}
           </nav>
@@ -208,23 +211,25 @@ export function SiteHeader() {
             {signedIn ? (
               <Link
                 to="/dashboard"
-                className="rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(8_126_120/0.7)] transition-all hover:bg-brand-dark active:scale-[0.97]"
+                className="group rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(8_126_120/0.7)] transition-all hover:bg-brand-dark active:scale-[0.97]"
               >
                 Open dashboard
+                <ArrowRelay />
               </Link>
             ) : (
               <>
                 <Link
                   to="/login"
-                  className="hidden rounded-full px-3.5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-brand-tint sm:block"
+                  className="ct-pen hidden rounded-full px-3.5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-brand-tint sm:block"
                 >
                   Log in
                 </Link>
                 <Link
                   to="/login"
-                  className="rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(8_126_120/0.7)] transition-all hover:bg-brand-dark active:scale-[0.97]"
+                  className="group rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgb(8_126_120/0.7)] transition-all hover:bg-brand-dark active:scale-[0.97]"
                 >
                   Sign up
+                  <ArrowRelay />
                 </Link>
               </>
             )}
@@ -381,14 +386,14 @@ function Hero() {
                 LIVE
               </span>
               AI analysis is connected — file a report and watch it work
-              <span className="text-brand transition-transform group-hover:translate-x-0.5">→</span>
+              <ArrowRelay className="ct-arrow-flush text-brand" />
             </Link>
           </motion.div>
           <h1 className="mt-6 font-extrabold leading-[0.99] tracking-tight text-ink text-[3.35rem] sm:text-7xl lg:text-[5.3rem]">
             <LineReveal delay={0.25}>Make Islamabad</LineReveal>
             <LineReveal delay={0.37}>
               better,{' '}
-              <span className="font-display font-bold text-brand">
+              <span className="ct-pen font-display font-bold text-brand">
                 together.
               </span>
             </LineReveal>
@@ -405,9 +410,10 @@ function Hero() {
             {signedIn ? (
               <Link
                 to="/dashboard"
-                className="rounded-full bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgb(23_43_58/0.7)] transition-all hover:bg-navy active:scale-[0.97]"
+                className="group rounded-full bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgb(23_43_58/0.7)] transition-all hover:bg-navy active:scale-[0.97]"
               >
                 Go to your dashboard
+                <ArrowRelay />
               </Link>
             ) : (
               <Link
@@ -415,7 +421,7 @@ function Hero() {
                 className="group rounded-full bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgb(23_43_58/0.7)] transition-all hover:bg-navy active:scale-[0.97]"
               >
                 Report a problem
-                <span className="ml-2 inline-block transition-transform group-hover:translate-x-1">→</span>
+                <ArrowRelay />
               </Link>
             )}
             <Link
@@ -947,7 +953,7 @@ function onSpot(e: ReactPointerEvent<HTMLElement>) {
 }
 
 const cellBase =
-  'spot-cell relative flex flex-col gap-5 overflow-hidden rounded-[20px] border border-line bg-white p-6 transition-colors duration-300 hover:border-brand/40 sm:p-7';
+  'spot-cell ct-trace ct-lift-tilt relative flex flex-col gap-5 overflow-hidden rounded-[20px] border border-line bg-white p-6 hover:border-brand/40 sm:p-7';
 
 function RouterDiagram() {
   const wires = [
@@ -1475,8 +1481,8 @@ export function Departments() {
       <div className="mt-12 grid gap-x-16 lg:grid-cols-2">
         {DEPARTMENTS.map((dept, i) => (
           <Reveal key={dept.name} delay={(i % 2) * 0.05}>
-            <div className="group flex items-baseline gap-4 border-b border-line px-1 py-[1.15rem] transition-all duration-300 hover:bg-brand-tint/35 hover:pl-3">
-              <span className="w-7 shrink-0 text-xs font-bold tracking-widest text-brand">
+            <div className="group flex items-center gap-4 border-b border-line px-1 py-[1.15rem] transition-all duration-300 hover:bg-brand-tint/35 hover:pl-3">
+              <span className="ct-square-fill grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-brand/30 text-xs font-bold tracking-widest text-brand">
                 {String(i + 1).padStart(2, '0')}
               </span>
               <h3 className="text-[1.05rem] font-bold leading-snug text-ink">
@@ -1485,8 +1491,8 @@ export function Departments() {
               <p className="ml-auto hidden text-right text-[13px] text-muted md:block">
                 {dept.scope}
               </p>
-              <span className="shrink-0 font-bold text-brand opacity-0 transition-all duration-300 group-hover:translate-x-1 group-hover:opacity-100">
-                →
+              <span className="shrink-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                <ArrowRelay className="ct-arrow-flush text-brand" />
               </span>
             </div>
           </Reveal>
@@ -1800,14 +1806,14 @@ export function Faq() {
                     </span>
                     <span
                       aria-hidden
-                      className={`relative h-7 w-7 shrink-0 rounded-full border transition-all duration-500 ${
-                        isOpen ? 'rotate-180 border-brand bg-brand' : 'border-line bg-white'
+                      className={`ct-plus-cross relative h-7 w-7 shrink-0 rounded-full border ${
+                        isOpen ? 'border-brand bg-brand' : 'border-line bg-white'
                       }`}
                     >
                       <span className={`absolute left-1/2 top-1/2 h-[1.5px] w-[11px] -translate-x-1/2 -translate-y-1/2 ${isOpen ? 'bg-white' : 'bg-ink'}`} />
                       <span
-                        className={`absolute left-1/2 top-1/2 h-[1.5px] w-[11px] -translate-x-1/2 -translate-y-1/2 transition-transform duration-500 ${
-                          isOpen ? 'rotate-0 bg-white' : 'rotate-90 bg-ink'
+                        className={`absolute left-1/2 top-1/2 h-[1.5px] w-[11px] -translate-x-1/2 -translate-y-1/2 rotate-90 ${
+                          isOpen ? 'bg-white' : 'bg-ink'
                         }`}
                       />
                     </span>
@@ -1900,7 +1906,7 @@ function ExplorePages() {
           <Reveal key={page.to} delay={i * 0.05}>
             <Link
               to={page.to}
-              className="group flex h-full flex-col rounded-3xl border border-line bg-white p-6 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_48px_-28px_rgb(23_43_58/0.4)]"
+              className="group ct-trace ct-lift-tilt flex h-full flex-col rounded-3xl border border-line bg-white p-6 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] hover:border-brand/40 hover:shadow-[0_28px_48px_-28px_rgb(23_43_58/0.4)]"
             >
               <span className="text-xs font-bold tracking-widest text-brand">
                 {String(i + 1).padStart(2, '0')}
@@ -1913,7 +1919,7 @@ function ExplorePages() {
               </span>
               <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand">
                 Open page
-                <span className="transition-transform group-hover:translate-x-1">→</span>
+                <ArrowRelay className="ct-arrow-flush" />
               </span>
             </Link>
           </Reveal>
@@ -1965,7 +1971,7 @@ export function CtaBand() {
                 className="group inline-block rounded-full bg-brand px-7 py-4 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgb(8_126_120/0.8)] transition-all hover:bg-brand-dark active:scale-[0.97]"
               >
                 Create your free account
-                <span className="ml-2 inline-block transition-transform group-hover:translate-x-1">→</span>
+                <ArrowRelay />
               </Link>
               <p className="mt-3.5 text-xs text-white/55">
                 A minute to sign up — Google, email, or a one-time code.
@@ -2000,15 +2006,15 @@ export function SiteFooter() {
         <nav aria-label="Platform">
           <p className="eyebrow text-white/50">Platform</p>
           <ul className="mt-4 space-y-2.5 text-sm font-medium text-white/80">
-            <li><Link className="transition-colors hover:text-white" to="/how-it-works">How it works</Link></li>
-            <li><Link className="transition-colors hover:text-white" to="/platform">Platform</Link></li>
-            <li><Link className="transition-colors hover:text-white" to="/console">Console</Link></li>
-            <li><Link className="transition-colors hover:text-white" to="/departments">Departments</Link></li>
-            <li><Link className="transition-colors hover:text-white" to="/ai">The AI</Link></li>
-            <li><Link className="transition-colors hover:text-white" to="/faq">FAQ</Link></li>
-            <li><Link className="transition-colors hover:text-white" to="/map">Live map</Link></li>
-            <li><Link className="transition-colors hover:text-white" to="/login">Log in</Link></li>
-            <li><Link className="transition-colors hover:text-white" to="/login">Sign up</Link></li>
+            <li><Link className="ct-pen transition-colors hover:text-white" to="/how-it-works">How it works</Link></li>
+            <li><Link className="ct-pen transition-colors hover:text-white" to="/platform">Platform</Link></li>
+            <li><Link className="ct-pen transition-colors hover:text-white" to="/console">Console</Link></li>
+            <li><Link className="ct-pen transition-colors hover:text-white" to="/departments">Departments</Link></li>
+            <li><Link className="ct-pen transition-colors hover:text-white" to="/ai">The AI</Link></li>
+            <li><Link className="ct-pen transition-colors hover:text-white" to="/faq">FAQ</Link></li>
+            <li><Link className="ct-pen transition-colors hover:text-white" to="/map">Live map</Link></li>
+            <li><Link className="ct-pen transition-colors hover:text-white" to="/login">Log in</Link></li>
+            <li><Link className="ct-pen transition-colors hover:text-white" to="/login">Sign up</Link></li>
           </ul>
         </nav>
         <div>

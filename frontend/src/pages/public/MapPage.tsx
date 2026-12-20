@@ -11,6 +11,7 @@ import {
   type ComplaintStatus,
 } from '../../types/complaint';
 import { CtaBand, Serif, SiteFooter, SiteHeader } from './LandingPage';
+import { ArrowRelay } from '../../components/common/micro';
 
 /*
   The live map itself is lazy: MapLibre is the heaviest dependency
@@ -315,9 +316,7 @@ export default function MapPage() {
                 className="group rounded-3xl bg-ink px-5 py-4 text-sm font-bold text-white transition-all hover:bg-navy active:scale-[0.99]"
               >
                 Seen a problem on your street? Report it
-                <span className="ml-2 inline-block transition-transform group-hover:translate-x-1">
-                  →
-                </span>
+                <ArrowRelay />
               </Link>
             </div>
           </div>

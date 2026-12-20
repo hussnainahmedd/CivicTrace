@@ -15,6 +15,7 @@ import {
   type Complaint,
 } from '../../types/complaint';
 import Brand from '../../components/common/Brand';
+import { ArrowRelay } from '../../components/common/micro';
 import LogoMark from '../../components/common/Logo';
 
 /*
@@ -333,7 +334,7 @@ export default function DashboardPage() {
         )}
         {/* Greeting */}
         <motion.div variants={riseVariants}>
-          <p className="eyebrow text-brand">{today}</p>
+          <p className="eyebrow text-brand"><span className="ct-brackets">{today}</span></p>
           <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-ink sm:text-[2.75rem]">
             {timeGreeting()}.
           </h1>
@@ -347,7 +348,7 @@ export default function DashboardPage() {
         <motion.section
           variants={riseVariants}
           aria-label="Your report statistics"
-          className="mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] lg:grid-cols-4"
+          className="ct-trace mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] lg:grid-cols-4"
         >
           {statBlocks.map((stat, i) => (
             <div
@@ -375,7 +376,7 @@ export default function DashboardPage() {
           <motion.section
             variants={riseVariants}
             aria-label="My complaints"
-            className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]"
+            className="ct-trace overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]"
           >
             <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
               <h2 className="text-base font-extrabold tracking-tight text-ink">
@@ -480,7 +481,7 @@ export default function DashboardPage() {
 
           {/* Right rail */}
           <motion.div variants={riseVariants} className="space-y-6">
-            <section className="relative overflow-hidden rounded-2xl bg-brand p-6 text-white shadow-[0_22px_44px_-22px_rgb(8_126_120/0.8)]">
+            <section className="ct-lift-tilt relative overflow-hidden rounded-2xl bg-brand p-6 text-white shadow-[0_22px_44px_-22px_rgb(8_126_120/0.8)]">
               <div className="absolute -bottom-7 -right-5 rotate-[14deg] opacity-[0.16]">
                 <LogoMark size={128} />
               </div>
@@ -497,14 +498,12 @@ export default function DashboardPage() {
                   className="group mt-5 inline-block rounded-xl bg-white px-5 py-3 text-sm font-bold text-brand-dark shadow-lg transition-all hover:bg-brand-tint active:scale-[0.97]"
                 >
                   Report a problem
-                  <span className="ml-2 inline-block transition-transform group-hover:translate-x-1">
-                    →
-                  </span>
+                  <ArrowRelay />
                 </Link>
               </div>
             </section>
 
-            <section className="rounded-2xl border border-line bg-white p-6 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]">
+            <section className="ct-trace ct-lift-tilt rounded-2xl border border-line bg-white p-6 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]">
               <div className="flex items-baseline justify-between">
                 <h2 className="text-base font-extrabold tracking-tight text-ink">
                   Awaiting your verification
@@ -540,7 +539,7 @@ export default function DashboardPage() {
 
             <Link
               to="/map"
-              className="group flex items-center justify-between rounded-2xl border border-line bg-white px-6 py-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] transition-colors hover:border-brand/40"
+              className="group ct-trace ct-lift-tilt flex items-center justify-between rounded-2xl border border-line bg-white px-6 py-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] hover:border-brand/40"
             >
               <div>
                 <p className="text-sm font-extrabold text-ink">
@@ -550,9 +549,7 @@ export default function DashboardPage() {
                   Every report as a pin — location and status only
                 </p>
               </div>
-              <span className="font-bold text-brand transition-transform group-hover:translate-x-1">
-                →
-              </span>
+              <ArrowRelay className="ct-arrow-flush text-brand" />
             </Link>
           </motion.div>
         </div>

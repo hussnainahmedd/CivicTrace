@@ -386,7 +386,7 @@ export default function ComplaintDetailPage() {
               <motion.section
                 variants={riseVariants}
                 aria-label="Tracking timeline"
-                className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+                className="ct-trace rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
               >
                 <h2 className="text-base font-extrabold tracking-tight text-ink">
                   Tracking timeline
@@ -450,7 +450,7 @@ export default function ComplaintDetailPage() {
               <motion.section
                 variants={riseVariants}
                 aria-label="Report details"
-                className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+                className="ct-trace rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
               >
                 <h2 className="text-base font-extrabold tracking-tight text-ink">
                   The report

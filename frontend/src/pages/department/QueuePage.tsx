@@ -260,7 +260,7 @@ export default function QueuePage() {
             <motion.section
               variants={riseVariants}
               aria-label="Queue summary"
-              className="mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] lg:grid-cols-4"
+              className="ct-trace mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] lg:grid-cols-4"
             >
               {BUCKETS.filter((b) => b.key !== 'closed').map((b, i) => (
                 <div
@@ -291,9 +291,9 @@ export default function QueuePage() {
                   role="tab"
                   aria-selected={bucket === b.key}
                   onClick={() => setBucket(b.key)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all active:scale-[0.97] ${
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors active:scale-[0.97] ${
                     bucket === b.key
-                      ? 'bg-ink text-white'
+                      ? 'ct-hop bg-ink text-white'
                       : 'border border-line bg-white text-muted hover:border-muted/50 hover:text-ink'
                   }`}
                 >
@@ -305,7 +305,7 @@ export default function QueuePage() {
             <motion.section
               variants={riseVariants}
               aria-label="Department complaints"
-              className="mt-4 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]"
+              className="ct-trace mt-4 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)]"
             >
               {visible.length === 0 ? (
                 <div className="px-5 py-12 text-center sm:px-6">

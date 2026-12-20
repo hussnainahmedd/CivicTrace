@@ -68,6 +68,7 @@ export default function EmailAuthForm() {
   const [code, setCode] = useState('');
   const [demoCode, setDemoCode] = useState<string | null>(null);
   const [otpBusy, setOtpBusy] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
   const [otpError, setOtpError] = useState<string | null>(null);
   const [codeShake, setCodeShake] = useState(false);
   const resend = useCountdown(30);
@@ -156,8 +157,14 @@ export default function EmailAuthForm() {
         setDemoCode(generateDemoCode());
       }
       setCode('');
-      setOtpStep('code');
+      // The send really succeeded — show the checked "Sent" state
+      // briefly, then move on to the code step.
+      setOtpSent(true);
       resend.start();
+      setTimeout(() => {
+        setOtpStep('code');
+        setOtpSent(false);
+      }, 950);
     } catch (err) {
       setOtpError(
         err instanceof Error ? err.message : 'Could not send the code.',
@@ -246,7 +253,7 @@ export default function EmailAuthForm() {
                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
               />
             )}
-            <span className="relative z-10">{tab.label}</span>
+            <span className={`relative z-10 inline-block ${mode === tab.key ? 'ct-hop' : ''}`}>{tab.label}</span>
           </button>
         ))}
       </div>
@@ -336,7 +343,7 @@ export default function EmailAuthForm() {
                   <button
                     type="button"
                     onClick={() => setAction('signup')}
-                    className="font-semibold text-brand hover:text-brand-dark"
+                    className="ct-pen font-semibold text-brand hover:text-brand-dark"
                   >
                     Create an account
                   </button>
@@ -347,7 +354,7 @@ export default function EmailAuthForm() {
                   <button
                     type="button"
                     onClick={() => setAction('signin')}
-                    className="font-semibold text-brand hover:text-brand-dark"
+                    className="ct-pen font-semibold text-brand hover:text-brand-dark"
                   >
                     Sign in
                   </button>
@@ -386,9 +393,14 @@ export default function EmailAuthForm() {
                 <PrimaryButton
                   type="button"
                   loading={otpBusy}
+                  sent={otpSent}
                   onClick={handleSendCode}
                 >
-                  Email me a code
+                  {otpBusy
+                    ? 'Sending…'
+                    : otpSent
+                      ? 'Sent'
+                      : 'Email me a code'}
                 </PrimaryButton>
               </div>
             ) : (
@@ -402,7 +414,7 @@ export default function EmailAuthForm() {
                   <button
                     type="button"
                     onClick={() => setOtpStep('email')}
-                    className="font-semibold text-brand hover:text-brand-dark"
+                    className="ct-pen font-semibold text-brand hover:text-brand-dark"
                   >
                     Change email
                   </button>
@@ -434,9 +446,21 @@ export default function EmailAuthForm() {
                     <button
                       type="button"
                       onClick={handleSendCode}
-                      className="font-semibold text-brand hover:text-brand-dark"
+                      disabled={otpBusy || otpSent}
+                      className="ct-pen font-semibold text-brand hover:text-brand-dark disabled:opacity-70"
                     >
-                      Resend code
+                      {otpBusy ? (
+                        'Sending…'
+                      ) : otpSent ? (
+                        <>
+                          <span aria-hidden className="ct-sent-check">
+                            ✓
+                          </span>{' '}
+                          Sent
+                        </>
+                      ) : (
+                        'Resend code'
+                      )}
                     </button>
                   )}
                 </p>

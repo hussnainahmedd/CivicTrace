@@ -456,3 +456,332 @@ html {
     right: 10px;
   }
 }
+
+/* =====================================================================
+   Micro-interactions (2026-12-20) — ten small, reusable hover/selection
+   effects, applied via classes wherever each fits naturally. One accent
+   variable drives them: brand teal on the public/citizen/officer pages,
+   the console accent on /admin so every effect stays visible in both
+   the dark and bright admin themes. Focus-visible mirrors hover, the
+   global reduced-motion rule above stills every transition/animation,
+   and none of these move layout — transforms and pseudo-elements only.
+   ===================================================================== */
+:root {
+  --fx: var(--color-brand);
+  --fx-ink: #ffffff;
+}
+[data-admin-theme] {
+  --fx: var(--ct-accent);
+}
+[data-admin-theme="dark"] {
+  --fx-ink: #0d1b25;
+}
+[data-admin-theme="light"] {
+  --fx-ink: #ffffff;
+}
+
+/* 1 · Arrow relay — the arrow slides out right while its twin slides
+   in from the left, like a relay handoff. Markup: <ArrowRelay />. */
+.ct-arrow-relay {
+  position: relative;
+  display: inline-block;
+  width: 1.15em;
+  height: 1em;
+  margin-left: 0.5rem;
+  overflow: hidden;
+  vertical-align: -0.12em;
+  font-weight: 700;
+}
+.ct-arrow-relay > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ct-arrow-relay > span:last-child {
+  transform: translateX(-135%);
+}
+:where(a, button, .group):hover .ct-arrow-relay > span:first-child,
+:where(a, button):focus-visible .ct-arrow-relay > span:first-child {
+  transform: translateX(135%);
+}
+:where(a, button, .group):hover .ct-arrow-relay > span:last-child,
+:where(a, button):focus-visible .ct-arrow-relay > span:last-child {
+  transform: translateX(0);
+}
+
+/* 2 · Letter roll — letters roll upward one by one (staggered by the
+   --i index each letter carries). Markup: <LetterRoll text="…" /> with
+   a visually-hidden copy of the word for screen readers. */
+.ct-letter-roll {
+  display: inline-flex;
+}
+.ct-roll-letter {
+  display: inline-block;
+  height: 1.18em;
+  overflow: hidden;
+  line-height: 1.18;
+  vertical-align: top;
+}
+.ct-roll-stack {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 26ms);
+}
+.ct-roll-stack > span {
+  height: 1.18em;
+  line-height: 1.18;
+}
+:where(a, button, .group):hover .ct-roll-stack,
+:where(a, button):focus-visible .ct-roll-stack,
+.ct-letter-roll:hover .ct-roll-stack {
+  transform: translateY(-1.18em);
+}
+
+/* 3 · Square fill — a square of accent wipes up behind the icon. */
+.ct-square-fill {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+.ct-square-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--fx);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ct-square-fill:hover,
+.ct-square-fill:focus-visible,
+.group:hover .ct-square-fill {
+  color: var(--fx-ink);
+}
+.ct-square-fill:hover::before,
+.ct-square-fill:focus-visible::before,
+.group:hover .ct-square-fill::before {
+  transform: scaleY(1);
+}
+
+/* 4 · Tracing outline — a bright segment of outline travels around
+   the card perimeter (conic gradient masked to a 1.5px ring). */
+@property --ct-trace-a {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.ct-trace {
+  position: relative;
+}
+.ct-trace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--ct-trace-a),
+    transparent 0deg,
+    transparent 250deg,
+    var(--fx) 325deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.ct-trace:hover::after,
+.ct-trace:focus-visible::after,
+.ct-trace:focus-within::after {
+  opacity: 1;
+  animation: ct-trace-spin 1.7s linear infinite;
+}
+@keyframes ct-trace-spin {
+  to {
+    --ct-trace-a: 360deg;
+  }
+}
+
+/* 5 · Lift and tilt — cards rise with a slight 3D tilt. Pointer-fine
+   devices only, so touch never gets a stuck tilt. */
+.ct-lift-tilt {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.35s ease, border-color 0.3s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ct-lift-tilt:hover,
+  .ct-lift-tilt:focus-visible {
+    transform: perspective(900px) rotateX(2deg) rotateY(-2deg)
+      translateY(-4px);
+  }
+}
+
+/* 6 · Closing brackets — [ ] start apart and faint, then close in
+   around the label on hover, focus, or when the item is active. The
+   bracket space is always reserved, so nothing shifts. */
+.ct-brackets::before,
+.ct-brackets::after {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--fx);
+  opacity: 0.35;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.3s ease;
+}
+.ct-brackets::before {
+  content: "[";
+  margin-right: 0.32em;
+  transform: translateX(-0.22em);
+}
+.ct-brackets::after {
+  content: "]";
+  margin-left: 0.32em;
+  transform: translateX(0.22em);
+}
+.ct-brackets:hover::before,
+.ct-brackets:focus-visible::before,
+.ct-brackets-active::before {
+  transform: translateX(0);
+  opacity: 1;
+}
+.ct-brackets:hover::after,
+.ct-brackets:focus-visible::after,
+.ct-brackets-active::after {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+/* 7 · Button that becomes Sent — the check pops in once the real send
+   has succeeded (the label swap itself lives in the auth forms). */
+.ct-sent-check {
+  display: inline-block;
+  animation: ct-sent-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+@keyframes ct-sent-pop {
+  from {
+    transform: scale(0.3) rotate(-30deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+/* 8 · Selection hop — the newly selected chip/tab/sidebar item does a
+   small spring hop. The class is only present while selected, so the
+   animation runs exactly when selection changes to this item. */
+.ct-hop {
+  animation: ct-hop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
+}
+@keyframes ct-hop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-4px) scale(1.05);
+  }
+  70% {
+    transform: translateY(1px) scale(0.99);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 9 · Plus to cross — the accordion plus rotates 45° into a ×. */
+.ct-plus-cross {
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.3s ease, border-color 0.3s ease;
+}
+button[aria-expanded="true"] .ct-plus-cross {
+  transform: rotate(45deg);
+}
+
+/* 10 · Pen underline — a rounded, slightly tilted stroke draws in
+   from the left, like a pen underlining by hand. Persistent on the
+   active item via .ct-pen-active. */
+.ct-pen {
+  position: relative;
+}
+.ct-pen::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--fx);
+  transform: scaleX(0) rotate(-0.7deg);
+  transform-origin: left center;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.ct-pen:hover::after,
+.ct-pen:focus-visible::after,
+.ct-pen-active::after {
+  transform: scaleX(1) rotate(-0.7deg);
+}
+
+/* Reduced motion: no persistent tilt, no travelling trace segment. */
+@media (prefers-reduced-motion: reduce) {
+  .ct-lift-tilt:hover,
+  .ct-lift-tilt:focus-visible {
+    transform: none;
+  }
+  .ct-trace:hover::after,
+  .ct-trace:focus-visible::after,
+  .ct-trace:focus-within::after {
+    animation: none;
+    background: var(--fx);
+  }
+}
+
+/* Arrow relay inside a flex row that already has a gap. */
+.ct-arrow-relay.ct-arrow-flush {
+  margin-left: 0;
+}
+
+/* Closing brackets, inset variant — for tight nav links the brackets
+   sit inside the link's own padding instead of reserving new width,
+   so the floating header never grows. */
+.ct-brackets-inset {
+  position: relative;
+}
+.ct-brackets-inset::before {
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  margin: 0;
+  transform: translate(-3px, -50%);
+}
+.ct-brackets-inset::after {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  margin: 0;
+  transform: translate(3px, -50%);
+}
+.ct-brackets-inset:hover::before,
+.ct-brackets-inset:focus-visible::before,
+.ct-brackets-inset.ct-brackets-active::before {
+  transform: translate(0, -50%);
+}
+.ct-brackets-inset:hover::after,
+.ct-brackets-inset:focus-visible::after,
+.ct-brackets-inset.ct-brackets-active::after {
+  transform: translate(0, -50%);
+}

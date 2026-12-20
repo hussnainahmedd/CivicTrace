@@ -277,7 +277,7 @@ export default function ReportPage() {
         <motion.section
           variants={riseVariants}
           aria-label="Photo"
-          className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+          className="ct-trace mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
         >
           <h2 className="text-base font-extrabold tracking-tight text-ink">
             1 · Photo <span className="font-semibold text-muted">(optional)</span>
@@ -348,7 +348,7 @@ export default function ReportPage() {
         <motion.section
           variants={riseVariants}
           aria-label="What happened"
-          className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+          className="ct-trace mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
         >
           <h2 className="text-base font-extrabold tracking-tight text-ink">
             2 · What happened
@@ -405,7 +405,7 @@ export default function ReportPage() {
         <motion.section
           variants={riseVariants}
           aria-label="Where"
-          className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+          className="ct-trace mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
         >
           <h2 className="text-base font-extrabold tracking-tight text-ink">
             3 · Where it is
@@ -470,7 +470,7 @@ export default function ReportPage() {
         <motion.section
           variants={riseVariants}
           aria-label="Category and department"
-          className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+          className="ct-trace mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
         >
           <h2 className="text-base font-extrabold tracking-tight text-ink">
             4 · Who handles it
@@ -518,7 +518,7 @@ export default function ReportPage() {
         <motion.section
           variants={riseVariants}
           aria-label="Review and submit"
-          className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+          className="ct-trace mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
         >
           <h2 className="text-base font-extrabold tracking-tight text-ink">
             5 · Review & submit

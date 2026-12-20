@@ -1,4 +1,5 @@
 import LogoMark from './Logo';
+import { LetterRoll } from './micro';
 
 /*
   Brand — the CivicTrace lockup: the pin-and-check logo mark plus
@@ -24,7 +25,10 @@ export default function Brand({
             light ? 'text-white' : 'text-ink'
           }`}
         >
-          CIVIC<span className="text-brand">TRACE</span>
+          <LetterRoll text="CIVIC" />
+          <span className="text-brand">
+            <LetterRoll text="TRACE" />
+          </span>
         </p>
         {tagline && (
           <p className={`eyebrow ${light ? 'text-white/60' : 'text-muted'}`}>

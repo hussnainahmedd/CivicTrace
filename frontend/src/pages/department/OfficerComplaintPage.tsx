@@ -355,7 +355,7 @@ export default function OfficerComplaintPage() {
                 <motion.section
                   variants={riseVariants}
                   aria-label="Report details"
-                  className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+                  className="ct-trace rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
                 >
                   <h2 className="text-base font-extrabold tracking-tight text-ink">
                     The report
@@ -459,7 +459,7 @@ export default function OfficerComplaintPage() {
                 <motion.section
                   variants={riseVariants}
                   aria-label="AI analysis"
-                  className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+                  className="ct-trace rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
                 >
                   <p className="eyebrow text-brand">AI analysis</p>
                   <h2 className="mt-1 text-base font-extrabold tracking-tight text-ink">
@@ -561,7 +561,7 @@ export default function OfficerComplaintPage() {
                 <motion.section
                   variants={riseVariants}
                   aria-label="Recorded status history"
-                  className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
+                  className="ct-trace rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6"
                 >
                   <h2 className="text-base font-extrabold tracking-tight text-ink">
                     Recorded history
@@ -621,7 +621,7 @@ export default function OfficerComplaintPage() {
               <motion.aside
                 variants={riseVariants}
                 aria-label="Officer actions"
-                className="rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6 lg:sticky lg:top-24"
+                className="ct-trace rounded-2xl border border-line bg-white p-5 shadow-[0_18px_38px_-26px_rgb(23_43_58/0.35)] sm:p-6 lg:sticky lg:top-24"
               >
                 <h2 className="text-base font-extrabold tracking-tight text-ink">
                   Officer actions
