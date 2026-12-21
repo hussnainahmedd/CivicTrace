@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { isSupabaseConfigured, supabase } from '../../services/supabase';
 import { useAuth } from '../../store/AuthContext';
 import { navigateAfterSignIn } from './routeByRole';
+import { writeRoleHint } from './roleCache';
 import { useCountdown } from '../../hooks/useCountdown';
 import OtpInput from '../../components/common/OtpInput';
 import SimulatedMessage from '../../components/common/SimulatedMessage';
@@ -107,6 +108,9 @@ export default function EmailAuthForm() {
           }
           // Brand-new accounts are always citizens (migration 001
           // default role), so the citizen dashboard is the right home.
+          if (data.session?.user.id) {
+            writeRoleHint(data.session.user.id, 'citizen');
+          }
           navigate('/dashboard');
           return;
         }

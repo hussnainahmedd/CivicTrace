@@ -61,6 +61,8 @@ Two YOLO11n models, trained on Kaggle and deployed as exported ONNX files. Both 
 
 Auth: Google, email + password, and email one-time code. Sessions live in `sessionStorage`, so closing the tab signs the user out. Officers and admins never sign up publicly — an admin creates their accounts. GitHub login is deliberately not offered.
 
+**Direct role landing, even while the backend wakes:** the last confirmed role is kept as a per-user routing hint (`localStorage`, keyed by user id), so a returning admin lands straight on `/admin` and a returning officer on `/officer` without waiting for the sleeping Render backend to answer — the fresh role is then revalidated in the background and the route corrected if it changed. The hint is routing only, never authorization: every API call stays backend-guarded. The landing and login pages also fire a one-time health ping so the backend starts waking while the user signs in, and a first-ever sign-in on a new browser retries the role read with backoff (up to ~90 s on the routing shell) instead of falling back to the citizen dashboard.
+
 ## Departments
 
 Complaints route to one of ten proposed departments. These are platform department names, **not official Islamabad government department names**:

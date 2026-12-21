@@ -14,6 +14,7 @@ import GoogleButton from '../../features/auth/GoogleButton';
 import EmailAuthForm from '../../features/auth/EmailAuthForm';
 import PhoneAuthForm from '../../features/auth/PhoneAuthForm';
 import { navigateAfterSignIn } from '../../features/auth/routeByRole';
+import { wakeBackend } from '../../services/api';
 import TopoBackdrop from '../../components/common/TopoBackdrop';
 import LogoMark from '../../components/common/Logo';
 
@@ -180,6 +181,13 @@ export default function LoginPage() {
   const reduceMotion = useReducedMotion();
   const routingRef = useRef(false);
   const [routing, setRouting] = useState(false);
+
+  // Start waking the sleeping Render backend now, while the user
+  // is still signing in — by the time the role is read it should
+  // be warm. Fire-and-forget, once per page load.
+  useEffect(() => {
+    wakeBackend();
+  }, []);
 
   // Google returns here with #access_token=… in the URL — a session
   // IS arriving, so show the routing shell at once instead of the

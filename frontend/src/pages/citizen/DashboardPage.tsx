@@ -196,20 +196,38 @@ export default function DashboardPage() {
         cancelled = true;
       };
     }
+    // No session cache — fetchRole still answers instantly from
+    // the persisted per-user role hint when this browser has one
+    // (returning admin → straight to /admin, never this citizen
+    // view), and only asks the network when there is no hint.
+    // A hint/cache answer is unconfirmed: revalidate it, and the
+    // interval below keeps asking until a fresh read lands.
     let cancelled = false;
-    void fetchRole(accessToken, user.id).then(({ role: fetchedRole }) => {
-      if (cancelled) return;
-      if (fetchedRole) {
-        setRole(fetchedRole as RoleState);
-        setRoleConfirmed(true);
-        return;
-      }
-      // Role unreadable — fall back to the citizen view instead
-      // of hanging. The re-check interval below keeps asking in
-      // the background, so an officer/admin is still routed home
-      // as soon as the backend answers.
-      setRole('unknown');
-    });
+    void fetchRole(accessToken, user.id).then(
+      ({ role: fetchedRole, fromCache }) => {
+        if (cancelled) return;
+        if (fetchedRole && !fromCache) {
+          setRole(fetchedRole as RoleState);
+          setRoleConfirmed(true);
+          return;
+        }
+        if (fetchedRole) {
+          setRole(fetchedRole as RoleState);
+          void revalidateRole(accessToken, user.id).then((fresh) => {
+            if (!cancelled && fresh) {
+              setRole(fresh as RoleState);
+              setRoleConfirmed(true);
+            }
+          });
+          return;
+        }
+        // Role unreadable and no hint — fall back to the citizen
+        // view instead of hanging. The re-check interval below
+        // keeps asking in the background, so an officer/admin is
+        // still routed home as soon as the backend answers.
+        setRole('unknown');
+      },
+    );
     return () => {
       cancelled = true;
     };

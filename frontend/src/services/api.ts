@@ -14,6 +14,27 @@
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
 /*
+  Wake-up ping (2026-12-21): the Render free-tier backend sleeps
+  after ~15 min idle and takes ~60 s to wake. Firing a
+  fire-and-forget health check when the landing or login page
+  loads starts that wake while the user is still reading/signing
+  in, so the role read and first data calls usually meet a warm
+  backend. Once per page load, never blocks, failures ignored.
+*/
+let wakePingSent = false;
+export function wakeBackend(): void {
+  if (wakePingSent) return;
+  wakePingSent = true;
+  try {
+    void fetch(`${apiBaseUrl}/api/health`, { method: 'GET' }).catch(
+      () => undefined,
+    );
+  } catch {
+    // Ignore — the real calls will wake it the slow way.
+  }
+}
+
+/*
   Bounded fetch — a sleeping backend must never hold a page forever.
   The NestJS backend runs on Render's free tier, which sleeps when
   idle; its first call can take 30–50 s. Without a bound, every page

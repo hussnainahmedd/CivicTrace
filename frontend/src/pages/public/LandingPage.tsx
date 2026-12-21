@@ -22,6 +22,7 @@ import {
   type Variants,
 } from 'framer-motion';
 import { useAuth } from '../../store/AuthContext';
+import { wakeBackend } from '../../services/api';
 import Brand from '../../components/common/Brand';
 import { ArrowRelay, LetterRoll } from '../../components/common/micro';
 /*
@@ -2044,6 +2045,11 @@ export function SiteFooter() {
 /* --------------------------------- Page --------------------------------- */
 
 export default function LandingPage() {
+  // Wake the sleeping backend while the visitor is still on the
+  // landing page, so sign-in meets a warm server.
+  useEffect(() => {
+    wakeBackend();
+  }, []);
   return (
     <div className="min-h-screen overflow-x-clip bg-paper">
       <div className="grain-overlay" aria-hidden />

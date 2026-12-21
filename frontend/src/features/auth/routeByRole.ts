@@ -3,6 +3,7 @@ import { fetchMyProfile } from '../../services/api';
 import {
   clearCachedRole,
   readCachedRole,
+  readRoleHint,
   sessionKeyForToken,
   writeCachedRole,
 } from './roleCache';
@@ -54,10 +55,13 @@ export interface RoleRead {
 
 /**
  * Read the caller's role (null when it cannot be read in time).
- * A cached role for this user answers instantly with no network;
- * otherwise the backend is asked (bounded — see fetchMyProfile)
- * and a successful answer is cached for the next visit.
- * fetchMyProfile never throws — it returns null on any failure.
+ * A cached role for this exact session answers instantly with no
+ * network; failing that, the persisted per-user role hint (last
+ * confirmed role on this browser) also answers instantly — both
+ * are unconfirmed and the caller revalidates in the background.
+ * Only when neither exists is the backend asked (bounded — see
+ * fetchMyProfile); a successful answer is cached + hinted for
+ * the next visit. fetchMyProfile never throws.
  */
 export async function fetchRole(
   accessToken: string | null,
@@ -68,9 +72,13 @@ export async function fetchRole(
   if (userId) {
     // The cache only answers for the exact session (token) the
     // role was read under — a new sign-in or a token refresh
-    // misses here and the role is read fresh from the database.
+    // misses here. The hint is the next line: keyed by user id,
+    // it survives sign-out, so a returning admin routes straight
+    // to /admin even while the backend is still waking.
     const cached = readCachedRole(userId, sessionKey);
     if (cached) return { role: cached.role, fromCache: true };
+    const hint = readRoleHint(userId);
+    if (hint) return { role: hint, fromCache: true };
   }
   const profile = await fetchMyProfile(accessToken);
   if (profile && userId) {
@@ -105,18 +113,49 @@ export async function revalidateRole(
  * After a successful sign-in, navigate straight to that role's home.
  * Always navigates somewhere — never leaves the user on the login
  * page after a successful sign-in. When the route came from the
- * cache, the role is re-read in the background and the user is
- * moved to the right home if the fresh role differs — a cached
- * role must never overrule a fresh network read.
+ * cache or the persisted hint, the role is re-read in the
+ * background and the user is moved to the right home if the fresh
+ * role differs — a hint must never overrule a fresh network read.
+ *
+ * First-ever sign-in on this browser (no cache, no hint) with the
+ * backend asleep: instead of giving up after one 5 s read and
+ * dumping the user on the citizen dashboard, keep retrying with
+ * backoff for up to ~90 s while the caller shows its routing /
+ * busy shell. A first-time admin then still lands on /admin once
+ * Render wakes. Only after that window does the honest citizen
+ * fallback (with its background re-check) take over.
  */
 export async function navigateAfterSignIn(
   navigate: NavigateFunction,
   accessToken: string | null,
   userId?: string | null,
 ): Promise<void> {
-  const { role, fromCache } = await fetchRole(accessToken, userId);
+  const first = await fetchRole(accessToken, userId);
+  let role = first.role;
+  if (!role && accessToken && userId) {
+    const deadline = Date.now() + 90_000;
+    const delays = [2_000, 3_000, 5_000, 8_000, 12_000, 15_000];
+    for (let attempt = 0; Date.now() < deadline; attempt++) {
+      const delay = delays[Math.min(attempt, delays.length - 1)];
+      await new Promise((resolve) =>
+        window.setTimeout(resolve, Math.min(delay, deadline - Date.now())),
+      );
+      if (Date.now() >= deadline) break;
+      const profile = await fetchMyProfile(accessToken);
+      if (profile) {
+        writeCachedRole(
+          userId,
+          profile.role,
+          profile.department,
+          sessionKeyForToken(accessToken),
+        );
+        role = profile.role;
+        break;
+      }
+    }
+  }
   navigate(routeForRole(role), { replace: true });
-  if (fromCache && accessToken && userId) {
+  if (first.fromCache && accessToken && userId) {
     void revalidateRole(accessToken, userId).then((fresh) => {
       if (fresh && fresh !== role) {
         navigate(routeForRole(fresh), { replace: true });
