@@ -48,7 +48,9 @@ import { useAdminTheme } from './useAdminTheme';
   Audit fixes 2026-12-07 (owner reported "many bugs"; each was
   reproduced in a scripted browser run before fixing): the
   sidebar highlight now follows the scrolled section; success /
-  error banners scroll into view when they appear off-screen;
+  error banners render inside User management (2026-12-21 —
+  they used to live at the top and scrollIntoView yanked the
+  page back to the Live map after every delete);
   the mobile drawer closes on Escape and manages focus; a
   non-admin gets a standalone "Administrators only" page with
   no admin shell around it; the unavailable state has Try again
@@ -63,8 +65,8 @@ import { useAdminTheme } from './useAdminTheme';
   bucket; the backend refuses self-deletion and deleting the
   last admin, and the signed-in admin's own row shows no Delete
   button at all. The success notice reports the backend's
-  removed-report and removed-photo counts and scrolls into view
-  via feedbackRef; photos that could not be removed are named
+  removed-report and removed-photo counts in the User
+  management section; photos that could not be removed are named
   in the notice instead of failing the delete.
 
   Ops-console redesign 2026-12-10 (owner's direction, from the
@@ -485,10 +487,6 @@ export default function AdminPage() {
   const [activeSection, setActiveSection] = useState<SectionId>('map');
   // Re-fetch trigger for the "Try again" button on the unavailable state.
   const [retryTick, setRetryTick] = useState(0);
-  // Feedback banners live at the top of the page; when one appears
-  // while the admin is scrolled down at the users table, bring it
-  // into view instead of leaving the confirmation off-screen.
-  const feedbackRef = useRef<HTMLDivElement | null>(null);
   // Mobile drawer focus management.
   const drawerRef = useRef<HTMLElement | null>(null);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
@@ -629,17 +627,11 @@ export default function AdminPage() {
     };
   }, [sidebarOpen]);
 
-  // Bring a fresh success/error banner into view when it appears
-  // off-screen (e.g. after creating an account at the users table).
-  useEffect(() => {
-    if (!notice && !error) return;
-    const el = feedbackRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    if (rect.top < 0 || rect.bottom > window.innerHeight) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }, [notice, error]);
+  // Feedback banners render inside the User management section
+  // (every notice/error comes from create/save/delete there), so
+  // confirming an action never scrolls the page — the old
+  // top-of-page banner + scrollIntoView yanked the admin back to
+  // the Live map after every delete (owner-reported 2026-12-21).
 
   // Map pins, filtered by the chip row above the map. The counts
   // ride on the chips so a filter never claims pins that aren't there.
@@ -1010,29 +1002,13 @@ export default function AdminPage() {
           variants={staggerVariants}
           initial="hidden"
           animate="show"
+          // No scroll anchoring: when the feedback banner appears
+          // inside User management or a row is removed, the browser
+          // must not shift scrollY to compensate — the admin stays
+          // exactly where they were (owner-reported jump, 2026-12-21).
+          style={{ overflowAnchor: 'none' }}
           className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8"
         >
-          <div ref={feedbackRef}>
-            {notice && (
-              <motion.p
-                variants={riseVariants}
-                role="status"
-                className="rounded-2xl border border-teal-bright/25 bg-console-notice-bg px-4 py-3 text-sm font-medium text-console-notice-text"
-              >
-                {notice}
-              </motion.p>
-            )}
-            {error && (
-              <motion.p
-                variants={riseVariants}
-                role="alert"
-                className="mt-4 rounded-2xl border border-red-bright/30 bg-console-error-bg px-4 py-3 text-sm font-medium text-console-error-text"
-              >
-                {error}
-              </motion.p>
-            )}
-          </div>
-
           {state === 'loading' && (
             <>
               <div
@@ -1486,6 +1462,24 @@ export default function AdminPage() {
                     {users.length} {users.length === 1 ? 'account' : 'accounts'}
                   </p>
                 </div>
+                {notice && (
+                  <motion.p
+                    variants={riseVariants}
+                    role="status"
+                    className="mt-4 rounded-2xl border border-teal-bright/25 bg-console-notice-bg px-4 py-3 text-sm font-medium text-console-notice-text"
+                  >
+                    {notice}
+                  </motion.p>
+                )}
+                {error && (
+                  <motion.p
+                    variants={riseVariants}
+                    role="alert"
+                    className="mt-4 rounded-2xl border border-red-bright/30 bg-console-error-bg px-4 py-3 text-sm font-medium text-console-error-text"
+                  >
+                    {error}
+                  </motion.p>
+                )}
                 {usersPending ? (
                   <p className="mt-4 rounded-xl border border-amber-bright/25 bg-console-warn-bg px-4 py-3 text-sm leading-relaxed text-console-warn-text">
                     {usersPending}
