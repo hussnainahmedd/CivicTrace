@@ -7,7 +7,15 @@
 **Citizens report city problems with a photo and a map pin. AI suggests the right department.
 Officers fix it. Citizens verify the fix — and every step is public.**
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-civictrace--taupe.vercel.app-087E78?style=for-the-badge&logo=vercel&logoColor=white)](https://civictrace-taupe.vercel.app)
+</div>
+
+> [!IMPORTANT]
+> ## 🌐 Live Demo — **[civictrace-taupe.vercel.app](https://civictrace-taupe.vercel.app)**
+> **Click the link above to open CivicTrace live** — report a problem, watch the AI suggest its department, and track it on the public map. No installation needed.
+
+<div align="center">
+
+[![LIVE DEMO — Open CivicTrace](https://img.shields.io/badge/LIVE_DEMO-Open_CivicTrace-087E78?style=for-the-badge&logo=vercel&logoColor=white)](https://civictrace-taupe.vercel.app)
 [![GitHub](https://img.shields.io/badge/GitHub-hussnainahmedd%2FCivicTrace-172B3A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/hussnainahmedd/CivicTrace)
 
 [![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev)
@@ -136,19 +144,6 @@ Complaints route to one of **ten proposed departments** (CivicTrace's own routin
 
 **12 report categories** map onto them: road damage, streetlight, litter, waste management, water supply, drainage/sewerage, parks/environment, traffic safety, building/property, sanitation, telecom infrastructure, and other.
 
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/live-map.jpg" alt="Public live map"><br><sub><b>Live public map</b> — status-coloured pins, category/status filters, legend.</sub></td>
-    <td width="50%"><img src="docs/screenshots/admin-console.jpg" alt="Admin console"><br><sub><b>Admin console</b> — map first, filter chips, KPI cards, circular gauges.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/complaint-tracking.jpg" alt="Complaint tracking with AI suggestion"><br><sub><b>Complaint tracking</b> — AI suggestion card, public timeline, report photo.</sub></td>
-    <td width="50%"><img src="docs/screenshots/home.jpg" alt="Home page"><br><sub><b>Home</b> — live Islamabad map hero with simulated example pins, clearly labelled.</sub></td>
-  </tr>
-</table>
-
 ## Security & privacy
 
 - **Row Level Security everywhere** — citizens read only their own reports; officers only their department's; the public map view exposes only **7 safe fields** (id, category, status, coordinates, area, date).
@@ -190,7 +185,7 @@ CivicTrace/
 │   ├── models/          # exported ONNX models
 │   └── service/         # FastAPI inference service
 ├── supabase/migrations/ # 7 versioned SQL migrations (001–007)
-└── docs/                # API contract, data model, security, decisions, screenshots
+└── docs/                # API contract, data model, security, decisions
 ```
 
 ## Getting started
@@ -229,10 +224,6 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
-
-## Testing
-
-The live system was retested end to end on **20 December 2026 — 12/12 checks passed**: all public routes, backend and AI health (both models loaded), public-map privacy fields, sign-up, photo upload, AI analysis (alligator crack detected at 83% confidence, correctly routed to Roads & Infrastructure), role guards (citizen tokens refused on officer/admin APIs), negative cases (409/400/403 where expected), weak-password rejection, and photo privacy (owner signed URL works, unauthenticated access refused).
 
 ## Roadmap
 
